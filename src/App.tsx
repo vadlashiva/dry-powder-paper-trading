@@ -16,6 +16,7 @@ import { LEARN, LangSwitch, loadLang, saveLang } from "./i18n";
 import { useIsMobile, loadSetting, saveSetting, computeCharges, PerformancePanel } from "./extras";
 import { isoWeekIST, initTelemetry, track, tradeKey, TagChips, JournalModal, JournalStatsCard, computeAchievements, AchievementsGrid, ACHIEVEMENTS, makeShareImage, shareImage, captureReferralFromUrl, syncReferrals, InvitePanel, LeaderboardPanel, TourOverlay, InstallHelp } from "./growth";
 import { useInstallPrompt, notify, requestNotifications, notificationPermission } from "./pwa";
+import { useReportCardPopup, ReportCardModal, ReportCard, ReminderCard, computeReportCard, istDay, COMFORT_CSS } from "./comfort";
 
 const SUPPORT_EMAIL = "adi.shiv999@gmail.com";
 const mailtoSupport = (subject, body) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -4153,6 +4154,14 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     if (r === "downloaded") showToast("Image saved — share it on WhatsApp or Instagram", "bull");
   };
 
+  // ---- daily report card: pops up once after each session with closed trades ----
+  const [reportCard, closeReportCard] = useReportCardPopup({ userId, trades, marketOpen: marketStatus.isOpen, nowMs, disabled: replayActive });
+  const latestReport = useMemo(() => {
+    if (!trades.length) return null;
+    const day = trades.map((t) => istDay(new Date(t.time).getTime())).sort().pop();
+    return computeReportCard(trades, day);
+  }, [trades]);
+
   // ---- achievements ----
   const unlockedNow = useMemo(() => computeAchievements(trades, { ...(prefs.flags || {}), installed: prefs.flags?.installed || install.standalone }), [trades, prefs.flags, install.standalone]);
   useEffect(() => {
@@ -5293,6 +5302,8 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
           )}
           {tab === "perf" && (
             <div className="perfExtras">
+              {!replayActive && latestReport && <ReportCard card={latestReport} fmtMoney={fmtMoney} compact />}
+              <ReminderCard supabase={supabase} userId={userId} lang={loadLang()} />
               {!replayActive && (
                 <div className="shareRow">
                   <div>
@@ -5534,6 +5545,8 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
         </div>
       )}
       {installHelpOpen && <InstallHelp platform={install.platform} onClose={() => setInstallHelpOpen(false)} />}
+      <ReportCardModal card={reportCard} fmtMoney={fmtMoney} onClose={closeReportCard}
+        reminder={<ReminderCard supabase={supabase} userId={userId} lang={loadLang()} compact />} />
       {journalEditing && (
         <JournalModal
           trade={journalEditing}
@@ -7949,6 +7962,7 @@ a.resetBtn { text-decoration: none; }
 .setupBrokers { display: grid; gap: 8px; margin: 14px 0; }
 .setupBrokers .btn { padding: 13px; font-size: 15px; justify-content: center; }
 .practiceBox { margin: 14px 0 6px; padding-top: 12px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 6px; }
+${COMFORT_CSS}
 .practiceBtn { width: 100%; border: 1px solid #F5B82E; color: #FFE3A3; animation: practiceBlink 1.6s ease-in-out infinite; }
 @keyframes practiceBlink { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,184,46,0); } 50% { box-shadow: 0 0 0 6px rgba(245,184,46,0.28); background: color-mix(in srgb, #F5B82E 18%, var(--surface-2)); } }
 @media (prefers-reduced-motion: reduce) { .practiceBtn { animation: none; box-shadow: 0 0 0 3px rgba(245,184,46,0.35); } }

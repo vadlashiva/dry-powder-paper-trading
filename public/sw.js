@@ -1,7 +1,7 @@
 /* PaperRally service worker: makes the app installable, loads instantly on repeat
    visits and shows notifications. Market data and Supabase calls always go to the
    network — they are never cached. */
-const VERSION = "pr-v2"; // bumping this clears copies saved by older versions
+const VERSION = "pr-v3"; // bumping this clears copies saved by older versions
 const SHELL = ["/", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png", "/favicon.png"];
 
 self.addEventListener("install", (event) => {
@@ -59,12 +59,26 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
+// Morning reminders sent from the server (send-reminders function).
+self.addEventListener("push", (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch { d = { body: event.data && event.data.text() }; }
+  event.waitUntil(self.registration.showNotification(d.title || "PaperRally", {
+    body: d.body || "Market opens soon. Time to practise.",
+    tag: d.tag || "pr-push",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    data: { url: d.url || "/" },
+  }));
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) { if ("focus" in c) return c.focus(); }
-      return self.clients.openWindow("/");
+      return self.clients.openWindow(url);
     })
   );
 });

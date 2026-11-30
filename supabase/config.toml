@@ -5,3 +5,7 @@ verify_jwt = true
 [functions.razorpay-webhook]
 # Razorpay calls this directly and signs the request instead of sending a Supabase token.
 verify_jwt = false
+
+[functions.send-reminders]
+# Called by the 9:00 AM pg_cron job with an x-cron-key header instead of a Supabase token.
+verify_jwt = false
