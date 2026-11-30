@@ -4356,7 +4356,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
             <Play size={14} /> {replayBusy ? "Loading…" : replayActive ? "Restart day" : "Practice today"}
           </button>
           )}
-          <button className="resetBtn" onClick={onLogout}><LogOut size={14} /> Log out</button>
+          <button className="resetBtn logoutBtn" onClick={onLogout}><LogOut size={14} /> Log out</button>
         </div>
       </div>
 
@@ -5637,7 +5637,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
               <button className="btn btnGhost" onClick={() => { setMoreOpen(false); popOutChart(); }}><Maximize2 size={14} /> Pop-out chart</button>
               <button className="btn btnGhost" onClick={cycleTheme}><span className="themeEmoji">{THEMES[themeIdx].emoji}</span> Theme: {THEMES[themeIdx].name}</button>
               <button className="btn btnGhost" onClick={() => { setMoreOpen(false); setConfirmReset(true); }}><RotateCcw size={14} /> Reset account</button>
-              <button className="btn btnGhost" onClick={onLogout}><LogOut size={14} /> Log out</button>
+              <button className="btn btnGhost logoutBtn" onClick={onLogout}><LogOut size={14} /> Log out</button>
             </div>
             <div className="sheetLang"><span className="dim">Learning language</span><LangSwitch lang={lang} onChange={setLang} /></div>
           </div>
@@ -6753,6 +6753,8 @@ const CSS = `
 .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tabActive { color: var(--text); font-weight: 600; border-bottom: 2px solid var(--accent); }
 .tabActive:hover { color: var(--text); border-bottom-color: var(--accent); }
+.logoutBtn, .btn.logoutBtn { color: #fff !important; background: #D93838 !important; border-color: #D93838 !important; }
+.logoutBtn:hover, .btn.logoutBtn:hover { background: #B82828 !important; border-color: #B82828 !important; }
 
 .tradeGrid { display: grid; grid-template-columns: 1fr 260px; gap: 20px; }
 .chartCard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; transition: box-shadow 0.2s ease, border-color 0.2s ease; }
