@@ -200,9 +200,9 @@ export function AngelKeyGuide({ lang }) {
 
 // Plain-language check while the key is typed or pasted, before Connect.
 const LIVE = {
-  en: { ok: "Looks like an API Key.", long: "This is longer than an Angel One API Key (usually about 8 characters). Check you copied only the API Key.", chars: (c) => `Remove these characters: ${c}` },
-  hi: { ok: "यह API Key जैसी लगती है।", long: "यह Angel One API Key (आमतौर पर लगभग 8 अक्षर) से लंबी है। जाँचें कि आपने केवल API Key कॉपी की है।", chars: (c) => `ये अक्षर हटाएँ: ${c}` },
-  kn: { ok: "ಇದು API Key ತರಹ ಕಾಣುತ್ತದೆ.", long: "ಇದು Angel One API Key (ಸಾಮಾನ್ಯವಾಗಿ ಸುಮಾರು 8 ಅಕ್ಷರ) ಗಿಂತ ಉದ್ದವಿದೆ. API Key ಮಾತ್ರ ನಕಲಿಸಿದ್ದೀರಾ ಪರಿಶೀಲಿಸಿ.", chars: (c) => `ಈ ಅಕ್ಷರಗಳನ್ನು ತೆಗೆಯಿರಿ: ${c}` },
+  en: { okF: "Looks like a FYERS App ID.", ok: "Looks like an API Key.", long: "This is longer than an Angel One API Key (usually about 8 characters). Check you copied only the API Key.", chars: (c) => `Remove these characters: ${c}` },
+  hi: { okF: "यह FYERS App ID जैसी लगती है।", ok: "यह API Key जैसी लगती है।", long: "यह Angel One API Key (आमतौर पर लगभग 8 अक्षर) से लंबी है। जाँचें कि आपने केवल API Key कॉपी की है।", chars: (c) => `ये अक्षर हटाएँ: ${c}` },
+  kn: { okF: "ಇದು FYERS App ID ತರಹ ಕಾಣುತ್ತದೆ.", ok: "ಇದು API Key ತರಹ ಕಾಣುತ್ತದೆ.", long: "ಇದು Angel One API Key (ಸಾಮಾನ್ಯವಾಗಿ ಸುಮಾರು 8 ಅಕ್ಷರ) ಗಿಂತ ಉದ್ದವಿದೆ. API Key ಮಾತ್ರ ನಕಲಿಸಿದ್ದೀರಾ ಪರಿಶೀಲಿಸಿ.", chars: (c) => `ಈ ಅಕ್ಷರಗಳನ್ನು ತೆಗೆಯಿರಿ: ${c}` },
 };
 const showChar = (c) => (c === " " ? "space" : c === "\n" ? "new line" : `“${c}”`);
 export function liveKeyHint(brokerId, key, problem, lang) {
@@ -214,7 +214,7 @@ export function liveKeyHint(brokerId, key, problem, lang) {
   }
   if (problem) return null; // the existing message explains it
   if (brokerId === "angel" && key.length > 16) return { kind: "warn", text: L.long };
-  return { kind: "ok", text: L.ok };
+  return { kind: "ok", text: brokerId === "fyers" ? L.okF : L.ok };
 }
 
 export const COMFORT_CSS = `

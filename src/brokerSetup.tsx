@@ -55,11 +55,24 @@ const TEXT = {
     chooseSub: "You need an account with one of these brokers.",
     more: "More brokers can be added later.",
     s2a: "Click My Profile, then + ADD APP, and enter these details:",
-    s2f: "Create a new Individual app, turn on Market Data permission, and enter these details:",
+    s2f: "Click Create App and choose a non-trading app (market data only, no static IP needed). Enter these details, accept the terms and click Create:",
     s2u: "Click New App and enter these details:",
     s3a: "Click Add. Click the eye icon beside your API Key and copy it. Don't copy any Secret Key.",
-    s3f: "Save the app, then copy its App ID and Secret ID.",
+    s3f: "Your app now shows on the dashboard. Copy its App ID (it ends in -100) and its Secret ID. Your client ID (like XS12345) is not the App ID.",
     s3u: "Save the app, then copy its API Key and API Secret.",
+    yesFyers: "I have FYERS",
+    s1f: "Open the FYERS API dashboard in a new tab and log in with your FYERS client ID, PIN and the code from your authenticator app. Keep this page open.",
+    s2fPerm: "If it asks for permissions, tick only the data ones (quotes and history). PaperRally never needs order permission.",
+    gotKeyF: "I've copied my App ID and Secret ID",
+    secretLabelF: "Secret ID",
+    noKeyF: "Your App ID appears on the FYERS API dashboard only after you create the app (Steps 1 to 3). Open the dashboard, create the app, then come back. This page remembers your step.",
+    badClientId: "That's your FYERS client ID, used for logging in. Paste the App ID from the API dashboard instead (it ends in -100).",
+    badSuffix: "A FYERS App ID ends in -100 (or -200 for a trading app). Copy the whole App ID from the API dashboard.",
+    badSecretShort: "Paste the Secret ID too. It's shown next to the App ID on the API dashboard.",
+    badSwapped: "The App ID and Secret ID look swapped. The App ID is the one that ends in -100.",
+    hf1: "FYERS login page shows an error: the Redirect URL in your FYERS app must match exactly, including the last /.",
+    hf2: "Can't find the Secret ID? Open your app on the FYERS API dashboard. The Secret ID is shown beside the App ID.",
+    hf3: "FYERS logins end at 6:30 AM every day. Tap Reconnect FYERS each morning.",
     secretLabel: "Secret",
   },
   hi: {
@@ -95,11 +108,24 @@ const TEXT = {
     chooseSub: "इनमें से किसी एक ब्रोकर में आपका खाता होना चाहिए।",
     more: "बाद में और ब्रोकर जोड़े जा सकते हैं।",
     s2a: "My Profile पर क्लिक करें, फिर + ADD APP पर, और ये विवरण भरें:",
-    s2f: "नया Individual ऐप बनाएँ, Market Data अनुमति चालू करें, और ये विवरण भरें:",
+    s2f: "Create App पर क्लिक करें और non-trading ऐप चुनें (केवल मार्केट डेटा, स्टैटिक IP की ज़रूरत नहीं)। ये विवरण भरें, शर्तें स्वीकार करें और Create पर क्लिक करें:",
     s2u: "New App पर क्लिक करें और ये विवरण भरें:",
     s3a: "Add पर क्लिक करें। API Key के पास आँख के चिह्न पर क्लिक करके उसे कॉपी करें। Secret Key कॉपी न करें।",
-    s3f: "ऐप सहेजें, फिर उसका App ID और Secret ID कॉपी करें।",
+    s3f: "अब आपका ऐप डैशबोर्ड पर दिखेगा। उसकी App ID (जो -100 पर ख़त्म होती है) और Secret ID कॉपी करें। आपकी क्लाइंट ID (जैसे XS12345) App ID नहीं है।",
     s3u: "ऐप सहेजें, फिर उसका API Key और API Secret कॉपी करें।",
+    yesFyers: "मेरे पास FYERS है",
+    s1f: "नए टैब में FYERS API डैशबोर्ड खोलें और अपनी FYERS क्लाइंट ID, PIN और ऑथेंटिकेटर ऐप के कोड से लॉगिन करें। यह पेज खुला रखें।",
+    s2fPerm: "अगर अनुमतियाँ (permissions) पूछे, तो केवल डेटा वाली (quotes और history) चुनें। PaperRally को ऑर्डर की अनुमति कभी नहीं चाहिए।",
+    gotKeyF: "मैंने App ID और Secret ID कॉपी कर लिए",
+    secretLabelF: "Secret ID",
+    noKeyF: "आपकी App ID, FYERS API डैशबोर्ड पर ऐप बनाने के बाद ही दिखती है (चरण 1 से 3)। डैशबोर्ड खोलें, ऐप बनाएँ, फिर वापस आएँ। यह पेज आपका चरण याद रखता है।",
+    badClientId: "यह आपकी FYERS क्लाइंट ID है, जो लॉगिन के लिए है। इसकी जगह API डैशबोर्ड से App ID पेस्ट करें (जो -100 पर ख़त्म होती है)।",
+    badSuffix: "FYERS App ID -100 पर ख़त्म होती है (ट्रेडिंग ऐप के लिए -200)। API डैशबोर्ड से पूरी App ID कॉपी करें।",
+    badSecretShort: "Secret ID भी पेस्ट करें। यह API डैशबोर्ड पर App ID के पास दिखती है।",
+    badSwapped: "App ID और Secret ID आपस में बदल गए लगते हैं। App ID वह है जो -100 पर ख़त्म होती है।",
+    hf1: "FYERS लॉगिन पेज पर त्रुटि: आपके FYERS ऐप का Redirect URL बिल्कुल वैसा ही होना चाहिए, आख़िरी / समेत।",
+    hf2: "Secret ID नहीं मिल रही? FYERS API डैशबोर्ड पर अपना ऐप खोलें। Secret ID, App ID के पास दिखती है।",
+    hf3: "FYERS लॉगिन हर दिन सुबह 6:30 बजे ख़त्म होता है। हर सुबह FYERS दोबारा जोड़ें पर टैप करें।",
     secretLabel: "Secret",
   },
   kn: {
@@ -135,11 +161,24 @@ const TEXT = {
     chooseSub: "ಇವುಗಳಲ್ಲಿ ಒಂದರಲ್ಲಿ ನಿಮ್ಮ ಖಾತೆ ಇರಬೇಕು.",
     more: "ನಂತರ ಇನ್ನಷ್ಟು ಬ್ರೋಕರ್‌ಗಳನ್ನು ಸೇರಿಸಬಹುದು.",
     s2a: "My Profile, ನಂತರ + ADD APP ಕ್ಲಿಕ್ ಮಾಡಿ, ಈ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ:",
-    s2f: "ಹೊಸ Individual ಆ್ಯಪ್ ರಚಿಸಿ, Market Data ಅನುಮತಿ ಆನ್ ಮಾಡಿ, ಈ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ:",
+    s2f: "Create App ಕ್ಲಿಕ್ ಮಾಡಿ ಮತ್ತು non-trading ಆ್ಯಪ್ ಆಯ್ಕೆ ಮಾಡಿ (ಮಾರುಕಟ್ಟೆ ಡೇಟಾ ಮಾತ್ರ, ಸ್ಟ್ಯಾಟಿಕ್ IP ಬೇಕಿಲ್ಲ). ಈ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ, ಷರತ್ತುಗಳನ್ನು ಒಪ್ಪಿ Create ಕ್ಲಿಕ್ ಮಾಡಿ:",
     s2u: "New App ಕ್ಲಿಕ್ ಮಾಡಿ ಈ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ:",
     s3a: "Add ಕ್ಲಿಕ್ ಮಾಡಿ. API Key ಪಕ್ಕದ ಕಣ್ಣಿನ ಚಿಹ್ನೆ ಕ್ಲಿಕ್ ಮಾಡಿ ನಕಲಿಸಿ. Secret Key ನಕಲಿಸಬೇಡಿ.",
-    s3f: "ಆ್ಯಪ್ ಉಳಿಸಿ, ನಂತರ ಅದರ App ID ಮತ್ತು Secret ID ನಕಲಿಸಿ.",
+    s3f: "ಈಗ ನಿಮ್ಮ ಆ್ಯಪ್ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಕಾಣುತ್ತದೆ. ಅದರ App ID (-100 ರಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ) ಮತ್ತು Secret ID ನಕಲಿಸಿ. ನಿಮ್ಮ ಕ್ಲೈಂಟ್ ID (ಉದಾ. XS12345) App ID ಅಲ್ಲ.",
     s3u: "ಆ್ಯಪ್ ಉಳಿಸಿ, ನಂತರ ಅದರ API Key ಮತ್ತು API Secret ನಕಲಿಸಿ.",
+    yesFyers: "ನನ್ನ ಬಳಿ FYERS ಇದೆ",
+    s1f: "ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ FYERS API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ ಮತ್ತು ನಿಮ್ಮ FYERS ಕ್ಲೈಂಟ್ ID, PIN ಮತ್ತು ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್‌ನ ಕೋಡ್‌ನಿಂದ ಲಾಗಿನ್ ಮಾಡಿ. ಈ ಪುಟವನ್ನು ತೆರೆದಿಡಿ.",
+    s2fPerm: "ಅನುಮತಿಗಳನ್ನು (permissions) ಕೇಳಿದರೆ, ಡೇಟಾ ಸಂಬಂಧಿತವನ್ನು (quotes ಮತ್ತು history) ಮಾತ್ರ ಆಯ್ಕೆ ಮಾಡಿ. PaperRally ಗೆ ಆರ್ಡರ್ ಅನುಮತಿ ಎಂದಿಗೂ ಬೇಕಿಲ್ಲ.",
+    gotKeyF: "ನಾನು App ID ಮತ್ತು Secret ID ನಕಲಿಸಿದ್ದೇನೆ",
+    secretLabelF: "Secret ID",
+    noKeyF: "ನಿಮ್ಮ App ID, FYERS API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಆ್ಯಪ್ ರಚಿಸಿದ ನಂತರವೇ ಕಾಣುತ್ತದೆ (ಹಂತ 1 ರಿಂದ 3). ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ, ಆ್ಯಪ್ ರಚಿಸಿ, ನಂತರ ಹಿಂತಿರುಗಿ. ಈ ಪುಟ ನಿಮ್ಮ ಹಂತವನ್ನು ನೆನಪಿಡುತ್ತದೆ.",
+    badClientId: "ಇದು ಲಾಗಿನ್‌ಗೆ ಬಳಸುವ ನಿಮ್ಮ FYERS ಕ್ಲೈಂಟ್ ID. ಬದಲಿಗೆ API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಿಂದ App ID ಅಂಟಿಸಿ (ಅದು -100 ರಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ).",
+    badSuffix: "FYERS App ID -100 ರಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ (ಟ್ರೇಡಿಂಗ್ ಆ್ಯಪ್‌ಗೆ -200). API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಿಂದ ಪೂರ್ಣ App ID ನಕಲಿಸಿ.",
+    badSecretShort: "Secret ID ಕೂಡ ಅಂಟಿಸಿ. ಅದು API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ App ID ಪಕ್ಕದಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
+    badSwapped: "App ID ಮತ್ತು Secret ID ಅದಲುಬದಲಾಗಿರುವಂತೆ ಕಾಣುತ್ತದೆ. -100 ರಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುವುದೇ App ID.",
+    hf1: "FYERS ಲಾಗಿನ್ ಪುಟದಲ್ಲಿ ದೋಷ: ನಿಮ್ಮ FYERS ಆ್ಯಪ್‌ನ Redirect URL ಕೊನೆಯ / ಸಹಿತ ನಿಖರವಾಗಿ ಹೊಂದಿಕೆಯಾಗಬೇಕು.",
+    hf2: "Secret ID ಸಿಗುತ್ತಿಲ್ಲವೇ? FYERS API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಆ್ಯಪ್ ತೆರೆಯಿರಿ. Secret ID, App ID ಪಕ್ಕದಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
+    hf3: "FYERS ಲಾಗಿನ್ ಪ್ರತಿದಿನ ಬೆಳಿಗ್ಗೆ 6:30 ಕ್ಕೆ ಮುಗಿಯುತ್ತದೆ. ಪ್ರತಿ ಬೆಳಿಗ್ಗೆ FYERS ಮರುಸಂಪರ್ಕಿಸಿ ಟ್ಯಾಪ್ ಮಾಡಿ.",
     secretLabel: "Secret",
   },
 };
@@ -175,7 +214,7 @@ function useSetupLang() {
 }
 
 // First question for a new user: do they already have an Angel One account?
-export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice }) {
+export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice, onFyers = undefined }) {
   const { lang, t, langs } = useSetupLang();
   const [noAccount, setNoAccount] = useState(false);
   if (noAccount) {
@@ -204,6 +243,7 @@ export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice }) {
         <button type="button" className="btn btnBull" onClick={() => { track("setup_has_account", { answer: "yes" }); onYes(); }}>{t.yes}</button>
         <button type="button" className="btn btnGhost" onClick={() => { track("setup_has_account", { answer: "no" }); setNoAccount(true); }}>{t.no}</button>
       </div>
+      {onFyers && <button type="button" className="btn btnGhost setupFyers" onClick={() => { track("setup_has_account", { answer: "fyers" }); onFyers(); }}>{t.yesFyers}</button>}
       <SafetyBox lang={lang} />
       {onPractice && <PracticeBox t={t} onPractice={() => onPractice("question")} />}
       <button type="button" className="setupLink" onClick={() => { track("setup_other_broker", { from: "question" }); onOther(); }}>{t.other}</button>
@@ -234,8 +274,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export function keyProblem(brokerId: string, key: string): string {
   if (!key) return "empty";
   if (brokerId === "angel" && UUID_RE.test(key)) return "secret";
+  if (brokerId === "fyers" && /^[A-Za-z]{2}\d{4,6}$/.test(key)) return "clientid";
   if (!/^[A-Za-z0-9_-]+$/.test(key)) return "chars";
   if (key.length < 6) return "short";
+  if (brokerId === "fyers" && !/-(100|200)$/.test(key)) return "suffix";
   return "";
 }
 
@@ -277,7 +319,9 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
     const k = cleanKey(key);
     const sec = cleanKey(secret);
     if (k !== key || sec !== secret) { setKey(k); setSecret(sec); setCleaned(true); }
-    const problem = keyProblem(broker.id, k) || (broker.needsSecret && sec.length < 6 ? "secret_short" : "");
+    const swapped = broker.id === "fyers" && /-(100|200)$/.test(sec) && !/-(100|200)$/.test(k);
+    const problem = (swapped ? "swapped" : "") || keyProblem(broker.id, k)
+      || (broker.needsSecret && sec.length < 6 ? "secret_short" : "");
     if (problem) {
       track("setup_key_invalid", { broker: broker.id, reason: problem, len: k.length, cleaned: k !== key });
       return setBad(problem);
@@ -286,7 +330,9 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
     try { localStorage.removeItem(stepKey); } catch { /* storage unavailable */ }
     onConnect({ key: k, secret: sec });
   };
-  const badMsg = { empty: t.badEmpty, secret: t.badSecret, short: t.badShort, chars: t.badChars }[bad] || t.bad;
+  const badMsg = { empty: t.badEmpty, secret: t.badSecret, short: t.badShort, chars: t.badChars, clientid: t.badClientId,
+    suffix: t.badSuffix, secret_short: t.badSecretShort, swapped: t.badSwapped }[bad] || t.bad;
+  const isF = broker?.id === "fyers";
   if (!broker) {
     return (
       <div className="authCard angelCard">
@@ -329,7 +375,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
       )}
       <StepShot broker={broker.id} step={step} />
       {step === 1 && (<>
-        <h2>{t.s1t}</h2><p>{t.s1(name)}</p>
+        <h2>{t.s1t}</h2><p>{isF ? t.s1f : t.s1(name)}</p>
         <a className="btn btnGhost setupOpen" href={broker.site} target="_blank" rel="noopener noreferrer" onClick={() => { markSite(); track("setup_api_site_opened", { broker: broker.id }); }}>{t.s1b(name)}</a>
         {broker.id === "angel" && <div className="dim angelNote">{t.signupNote}</div>}
         {!siteOpened && <button type="button" className="setupLink" onClick={() => { markSite(); track("setup_already_logged_in", { broker: broker.id }); }}>{t.already}</button>}
@@ -338,6 +384,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
         <h2>{t.s2t}</h2><p>{s2}</p>
         <CopyRow label={t.app} value={appName} t={t} />
         <CopyRow label={t.redirect} value={redirect} t={t} />
+        {isF && <div className="dim angelNote">{t.s2fPerm}</div>}
         {broker.id === "angel" && (<>
           {ip ? <CopyRow label={t.ip} value={ip} t={t} /> : (
             <div className="setupRow">
@@ -359,7 +406,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
           <button type="button" className="btn btnGhost" onClick={() => setShowKey(!showKey)}>{showKey ? t.hide : t.show}</button>
         </div>
         {broker.needsSecret && (<>
-          <label htmlFor="brokerSecret">{t.secretLabel}</label>
+          <label htmlFor="brokerSecret">{isF ? t.secretLabelF : t.secretLabel}</label>
           <input id="brokerSecret" type="password" autoComplete="off" spellCheck={false} value={secret} onChange={(e) => { setSecret(e.target.value); setBad(""); }} />
         </>)}
         {(() => { const h = !bad && liveKeyHint(broker.id, cleanKey(key), keyProblem(broker.id, cleanKey(key)), lang); return h ? <div className={`keyHint ${h.kind}`} role="status">{h.kind === "ok" ? "✓ " : ""}{h.text}</div> : null; })()}
@@ -370,17 +417,17 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
         {!key.trim() && (
           <div className="setupNoKey">
             <b>{t.noKeyT}</b>
-            <p className="dim">{t.noKey}</p>
+            <p className="dim">{isF ? t.noKeyF : t.noKey}</p>
             <a className="btn btnGhost" href={broker.site} target="_blank" rel="noopener noreferrer" onClick={() => { markSite(); track("setup_api_site_opened", { broker: broker.id, from: "nokey" }); }}>{t.s1b(name)}</a>
             <button type="button" className="setupLink" onClick={() => { track("setup_restart", { broker: broker.id }); setStep(1); }}>{t.restart}</button>
           </div>
         )}
         <SafetyBox lang={lang} />
-        <details className="setupHelp"><summary>{t.helpT}</summary><ul><li>{t.h1}</li><li>{t.h2}</li><li>{t.h3}</li></ul></details>
+        <details className="setupHelp"><summary>{t.helpT}</summary><ul>{(isF ? [t.hf1, t.hf2, t.hf3] : [t.h1, t.h2, t.h3]).map((h) => <li key={h}>{h}</li>)}</ul></details>
       </>)}
       <div className="setupNav">
         {step > 1 && <button type="button" className="btn btnGhost" onClick={() => setStep(step - 1)}>{t.back}</button>}
-        {step < 4 && <button type="button" className="btn btnBull" disabled={step === 1 && !siteOpened} onClick={() => setStep(step + 1)}>{step === 3 ? t.gotKey : t.next}</button>}
+        {step < 4 && <button type="button" className="btn btnBull" disabled={step === 1 && !siteOpened} onClick={() => setStep(step + 1)}>{step === 3 ? (isF ? t.gotKeyF : t.gotKey) : t.next}</button>}
       </div>
       {step === 1 && !siteOpened && <div className="dim angelNote" style={{ textAlign: "right" }}>{t.openFirst}</div>}
       {onPreview && <button type="button" className="setupLink" onClick={() => { track("setup_to_preview", { broker: broker.id, step }); onPreview(); }}>{t.explore}</button>}

@@ -67,3 +67,63 @@ test("the first question offers the practice market", () => {
   fireEvent.click(screen.getByText("Practise now with a simulated market"));
   expect(onPractice).toHaveBeenLastCalledWith("no_account");
 });
+
+const fyers = { id: "fyers", name: "FYERS", site: "https://myapi.fyers.in/dashboard", needsSecret: true, keyLabel: "App ID", api: {} };
+const setupF = (props = {}) => render(<BrokerSetup brokers={{ fyers }} broker={fyers} hasKey={false} error="" onChoose={() => {}} onConnect={jest.fn()} onReconnect={() => {}} onForget={() => {}} onPreview={jest.fn()} brand={null} {...props} />);
+
+test("FYERS steps are FYERS-specific", () => {
+  setupF();
+  expect(screen.getByText(/log in with your FYERS client ID, PIN/)).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Open FYERS API site"));
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText(/non-trading app/)).toBeInTheDocument();
+  expect(screen.getByText(/tick only the data ones/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText(/ends in -100/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "I've copied my App ID and Secret ID" })).toBeInTheDocument();
+});
+
+test("FYERS step 4 catches a client ID, a missing -100 and swapped boxes", () => {
+  localStorage.setItem("pr_setup_step_fyers", "4");
+  localStorage.setItem("pr_setup_site_fyers", "1");
+  const onConnect = jest.fn();
+  setupF({ onConnect });
+  const connect = screen.getByRole("button", { name: "Connect FYERS" });
+  const appId = screen.getByLabelText("App ID");
+  const secret = screen.getByLabelText("Secret ID");
+
+  fireEvent.change(appId, { target: { value: "XS35850" } });
+  fireEvent.change(secret, { target: { value: "AB12CD34EF" } });
+  fireEvent.click(connect);
+  expect(screen.getByRole("alert")).toHaveTextContent("That's your FYERS client ID");
+
+  fireEvent.change(appId, { target: { value: "XB12ABCD9Z" } });
+  fireEvent.click(connect);
+  expect(screen.getByRole("alert")).toHaveTextContent("ends in -100");
+
+  fireEvent.change(appId, { target: { value: "AB12CD34EF" } });
+  fireEvent.change(secret, { target: { value: "XB12ABCD9Z-100" } });
+  fireEvent.click(connect);
+  expect(screen.getByRole("alert")).toHaveTextContent("look swapped");
+  expect(onConnect).not.toHaveBeenCalled();
+
+  fireEvent.change(appId, { target: { value: " XB12ABCD9Z-100 " } });
+  fireEvent.change(secret, { target: { value: "AB12CD34EF" } });
+  expect(screen.getByText("✓ Looks like a FYERS App ID.")).toBeInTheDocument();
+  fireEvent.click(connect);
+  expect(onConnect).toHaveBeenCalledWith({ key: "XB12ABCD9Z-100", secret: "AB12CD34EF" });
+});
+
+test("FYERS help lists the FYERS problems", () => {
+  localStorage.setItem("pr_setup_step_fyers", "4");
+  setupF();
+  expect(screen.getByText(/FYERS logins end at 6:30 AM/)).toBeInTheDocument();
+});
+
+test("the first question has a FYERS button", () => {
+  const { AccountQuestion } = require("./brokerSetup");
+  const onFyers = jest.fn();
+  render(<AccountQuestion brand={null} onYes={() => {}} onOther={() => {}} onBack={() => {}} onPractice={() => {}} onFyers={onFyers} />);
+  fireEvent.click(screen.getByText("I have FYERS"));
+  expect(onFyers).toHaveBeenCalled();
+});
