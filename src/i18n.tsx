@@ -55,6 +55,7 @@ export const LEARN = {
       setup: "Set up: buy 10 Reliance shares",
       step2: <>Then press the glowing green <b>Buy</b> button.</>,
       step3: <>Watch your profit or loss move in the <b>Positions</b> tab.</>,
+      watch: "New here? Watch: how to trade (1 min)",
     },
   },
 
@@ -90,6 +91,7 @@ export const LEARN = {
       setup: "सेट करें: Reliance के 10 शेयर ख़रीदें",
       step2: <>फिर चमकते हरे <b>Buy</b> बटन को दबाएँ।</>,
       step3: <><b>Positions</b> टैब में अपना मुनाफ़ा या नुकसान बदलते देखें।</>,
+      watch: "नए हैं? देखें: ट्रेड कैसे करें (1 मिनट)",
     },
   },
 
@@ -125,6 +127,7 @@ export const LEARN = {
       setup: "ಸಿದ್ಧಪಡಿಸಿ: Reliance ನ 10 ಷೇರು ಖರೀದಿ",
       step2: <>ನಂತರ ಹೊಳೆಯುವ ಹಸಿರು <b>Buy</b> ಬಟನ್ ಒತ್ತಿ.</>,
       step3: <><b>Positions</b> ಟ್ಯಾಬ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಲಾಭ ಅಥವಾ ನಷ್ಟ ಬದಲಾಗುವುದನ್ನು ನೋಡಿ.</>,
+      watch: "ಹೊಸಬರೇ? ನೋಡಿ: ಟ್ರೇಡ್ ಮಾಡುವುದು ಹೇಗೆ (1 ನಿಮಿಷ)",
     },
   },
 };
