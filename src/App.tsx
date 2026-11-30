@@ -16,6 +16,7 @@ import { LEARN, LangSwitch, loadLang, saveLang } from "./i18n";
 import { useIsMobile, loadSetting, saveSetting, computeCharges, PerformancePanel } from "./extras";
 import { isoWeekIST, initTelemetry, track, tradeKey, TagChips, JournalModal, JournalStatsCard, computeAchievements, AchievementsGrid, ACHIEVEMENTS, makeShareImage, shareImage, captureReferralFromUrl, syncReferrals, InvitePanel, LeaderboardPanel, TourOverlay, InstallHelp } from "./growth";
 import { useInstallPrompt, notify, requestNotifications, notificationPermission } from "./pwa";
+import { StarterVideos, VIDEO_CSS } from "./videos";
 import { useReportCardPopup, ReportCardModal, ReportCard, ReminderCard, computeReportCard, istDay, COMFORT_CSS } from "./comfort";
 
 const SUPPORT_EMAIL = "adi.shiv999@gmail.com";
@@ -5344,6 +5345,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
 
           {tab === "learn" && (
             <div className="learnTab">
+              <StarterVideos appLang={lang} />
               <div className="learnTabHead">
                 <h3><BookOpen size={17} /> {L.chartsTitle}</h3>
                 <LangSwitch lang={lang} onChange={setLang} />
@@ -7963,6 +7965,7 @@ a.resetBtn { text-decoration: none; }
 .setupBrokers .btn { padding: 13px; font-size: 15px; justify-content: center; }
 .practiceBox { margin: 14px 0 6px; padding-top: 12px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 6px; }
 ${COMFORT_CSS}
+${VIDEO_CSS}
 .practiceBtn { width: 100%; border: 1px solid #F5B82E; color: #FFE3A3; animation: practiceBlink 1.6s ease-in-out infinite; }
 @keyframes practiceBlink { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,184,46,0); } 50% { box-shadow: 0 0 0 6px rgba(245,184,46,0.28); background: color-mix(in srgb, #F5B82E 18%, var(--surface-2)); } }
 @media (prefers-reduced-motion: reduce) { .practiceBtn { animation: none; box-shadow: 0 0 0 3px rgba(245,184,46,0.35); } }

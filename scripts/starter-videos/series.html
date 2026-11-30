@@ -1,0 +1,167 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css">
+<style>
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 540px; height: 960px; overflow: hidden; background: #070B14; }
+#stage { position: relative; width: 540px; height: 960px; overflow: hidden; color: #E8EDF7;
+  background: radial-gradient(120% 70% at 0% 0%, #12306B 0%, #0A1430 45%, #070B14 100%); }
+.brand { position: absolute; top: 34px; left: 0; right: 0; text-align: center; font: 800 15px Inter; letter-spacing: 3px; color: #9DB8F2; }
+.brand b { color: #FFB020; }
+.chip { display: inline-block; padding: 6px 14px; border-radius: 20px; background: rgba(79,140,255,.18); border: 1px solid rgba(79,140,255,.5); font-size: 15px; font-weight: 700; color: #A9C6FF; }
+.cap { position: absolute; left: 36px; right: 36px; top: 86px; height: 280px; }
+.cap h1 { font-size: 42px; line-height: 1.15; font-weight: 800; margin-top: 14px; letter-spacing: -.5px; }
+.cap p { font-size: 21px; line-height: 1.45; color: #B9C4DA; margin-top: 12px; }
+.phone { position: absolute; left: 40px; right: 40px; bottom: 60px; height: 500px; border-radius: 30px; background: #0E1422; border: 1px solid #26314A; box-shadow: 0 30px 80px rgba(0,0,0,.55); overflow: hidden; padding: 22px; }
+.ph { font: 700 14px Inter; color: #7F8BA6; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
+.row { display: flex; justify-content: space-between; align-items: center; padding: 15px 14px; border-radius: 14px; margin-bottom: 8px; background: #141B2C; font-weight: 700; font-size: 19px; }
+.row .p { font-family: Mono; font-size: 18px; }
+.up { color: #2BD576; } .dn { color: #FF5D5D; }
+.sel { outline: 3px solid #4F8CFF; background: #18264A; }
+.tap { position: absolute; width: 60px; height: 60px; border-radius: 50%; border: 4px solid rgba(255,255,255,.85); background: rgba(255,255,255,.18); }
+.field { background: #141B2C; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+.field span { display: block; font-size: 14px; color: #7F8BA6; }
+.field b { font: 700 30px Mono; }
+.btn { border-radius: 16px; text-align: center; font: 800 30px Inter; padding: 20px; color: #04140A; background: #22C55E; }
+.toast { position: absolute; left: 24px; right: 24px; bottom: 24px; border-radius: 14px; padding: 16px; font-size: 19px; font-weight: 700; text-align: center; }
+.tg { background: #12341F; border: 1px solid #22C55E; color: #CFF7DD; }
+.tr { background: #3A1518; border: 1px solid #FF5D5D; color: #FFD5D5; }
+.big { position: absolute; left: 36px; right: 36px; top: 260px; height: 440px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.title { font-size: 60px; font-weight: 800; line-height: 1.12; letter-spacing: -1px; }
+.sub { font-size: 23px; line-height: 1.45; color: #B9C4DA; margin-top: 22px; }
+.url { margin-top: 30px; display: inline-block; padding: 16px 30px; border-radius: 40px; background: #22C55E; color: #04140A; font: 800 30px Inter; }
+.flame { font-size: 70px; }
+.ep { font: 800 16px Inter; letter-spacing: 2px; color: #FFB020; margin-bottom: 14px; }
+.bar { position: absolute; left: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, #4F8CFF, #22C55E); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card { background: #141B2C; border-radius: 16px; padding: 16px; font-size: 18px; line-height: 1.4; }
+.card h3 { font-size: 22px; margin-bottom: 10px; }
+.card div { margin-top: 8px; }
+.calc { font: 700 34px Mono; text-align: center; margin: 18px 0; }
+.indic .title, .indic .cap h1 { line-height: 1.4; letter-spacing: 0; }
+.indic .cap p, .indic .sub { line-height: 1.6; }
+</style>
+<script>window.STRINGS = {};</script>
+<script src="s_en.js"></script><script src="s_hi.js"></script><script src="s_bn.js"></script><script src="s_te.js"></script><script src="s_mr.js"></script>
+<script src="s_ta.js"></script><script src="s_gu.js"></script><script src="s_kn.js"></script><script src="s_ml.js"></script><script src="s_pa.js"></script>
+</head><body><div id="stage"></div>
+<script>
+let L, C, V;
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => { x = clamp(x); return 1 - Math.pow(1 - x, 3); };
+const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+const enter = (lt, a = 0, d = .5) => { const e = ease((lt - a) / d); return `opacity:${e};transform:translateY(${(1 - e) * 30}px)`; };
+
+// price paths
+function series(seed, n, drift, start = 1500) { const a = []; let p = start; for (let i = 0; i < n; i++) { p += Math.sin(i / 7 + seed) * 1.6 + Math.cos(i / 3.1 + seed) * 1.1 + drift(i); a.push(p); } return a; }
+const UP = series(0, 120, (i) => (i > 60 ? .55 : -.1));
+const DROP = series(1, 120, (i) => (i < 30 ? .05 : -.75));
+function chart(PX, w, h, upto, lines, lo = 1470, hi = 1545) {
+  const n = Math.max(2, Math.min(PX.length, Math.floor(upto)));
+  const X = (i) => (i / (PX.length - 1)) * w, Y = (v) => h - ((v - lo) / (hi - lo)) * h;
+  const pts = PX.slice(0, n).map((v, i) => `${X(i).toFixed(1)},${Y(Math.max(lo, v)).toFixed(1)}`).join(" ");
+  let s = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible"><polyline points="${pts}" fill="none" stroke="#4F8CFF" stroke-width="3.5" stroke-linejoin="round"/>`;
+  for (const l of lines) {
+    const y = Y(l.v), len = w * clamp(l.p);
+    s += `<line x1="0" x2="${len}" y1="${y}" y2="${y}" stroke="${l.c}" stroke-width="3" stroke-dasharray="10 7"/>`;
+    if (l.p > .6) s += `<rect x="${w - 170}" y="${y - 17}" width="170" height="34" rx="8" fill="${l.c}"/><text x="${w - 85}" y="${y + 6}" fill="#06101E" font-family="${L.font},Inter" font-weight="800" font-size="15" text-anchor="middle">${l.t} ${l.v}</text>`;
+  }
+  s += `<circle cx="${X(n - 1)}" cy="${Y(Math.max(lo, PX[n - 1]))}" r="7" fill="#fff"/></svg>`;
+  return s;
+}
+function candle(o, c, hi, lo, show, labels) {
+  // vertical scale: price 100..140 → y 380..40 within 416x400 svg
+  const Y = (v) => 400 - ((v - 95) / 50) * 380, x = 150, w = 90, col = c >= o ? "#22C55E" : "#EF4444";
+  const top = Y(Math.max(o, c)), bot = Y(Math.min(o, c));
+  let s = `<svg width="416" height="420" viewBox="0 0 416 420">`;
+  s += `<line x1="${x + w / 2}" x2="${x + w / 2}" y1="${Y(hi)}" y2="${Y(lo)}" stroke="${col}" stroke-width="5" opacity="${show.wick}"/>`;
+  s += `<rect x="${x}" y="${top}" width="${w}" height="${(bot - top) * show.body}" rx="6" fill="${col}"/>`;
+  const lab = (v, t, side, op) => op > 0 ? `<g opacity="${op}"><line x1="${side > 0 ? x + w + 8 : x - 8}" x2="${side > 0 ? x + w + 40 : x - 40}" y1="${Y(v)}" y2="${Y(v)}" stroke="#9DB8F2" stroke-width="2"/><text x="${side > 0 ? x + w + 48 : x - 48}" y="${Y(v) + 7}" fill="#E8EDF7" font-family="${L.font},Inter" font-weight="700" font-size="20" text-anchor="${side > 0 ? "start" : "end"}">${t}</text></g>` : "";
+  if (labels) {
+    s += lab(o, L.v3.open, -1, labels.oc) + lab(c, L.v3.close, -1, labels.oc);
+    s += lab(hi, L.v3.high, 1, labels.hl) + lab(lo, L.v3.low, 1, labels.hl);
+  }
+  return s + `</svg>`;
+}
+const cap = (step, m, h, p, lt) => `<div class="cap fit" style="${enter(lt, 0)}"><span class="chip">${C.stepOf(step, m)}</span><h1>${h}</h1><p style="${enter(lt, .35)}">${p}</p></div>`;
+const phone = (lt, inner, head = "") => `<div class="phone" style="${enter(lt, .3)}">${head ? `<div class="ph">${head}</div>` : ""}${inner}</div>`;
+const titleScene = (ep, t, s) => (lt) => `<div class="big fit" style="${enter(lt, .2, .8)}"><div class="ep">${ep}/5</div><div class="flame">🔥</div><div class="title">${t}</div><div class="sub" style="${enter(lt, 1, .8)}">${s}</div></div>`;
+const ruleScene = (txt) => (lt) => `<div class="big fit" style="${enter(lt, .2, .7)}"><span class="chip">💡 ${C.rule}</span><div class="title" style="font-size:50px;margin-top:26px">${txt}</div></div>`;
+const outroScene = (sub) => (lt) => `<div class="big fit" style="${enter(lt, .1, .7)}"><div class="flame">🔥</div><div class="title" style="font-size:52px">${C.practise}</div><div class="url" style="${enter(lt, .7)}">paperrally.in</div><div class="sub" style="${enter(lt, 1.3)}">${sub}</div></div>`;
+const nextSub = (n) => n <= 5 ? `${C.next}: ${L["v" + n].title}` : L.v5.finish;
+const WL = [["NIFTY 50", "25,842", "+0.31%"], ["RELIANCE", "1,500.40", "+0.84%"], ["TCS", "3,412.10", "-0.22%"], ["HDFCBANK", "1,986.55", "+0.47%"], ["INFY", "1,654.30", "-0.12%"]];
+
+const VIDEOS = {
+  1: () => { const v = L.v1; return [
+    [6, titleScene(1, v.title, v.sub)],
+    [8, (lt) => { const sel = lt > 3.2; const rows = WL.map((r, i) => `<div class="row ${sel && i === 1 ? "sel" : ""}" style="${enter(lt, .6 + i * .15, .4)}"><span style="font-family:Inter">${r[0]}</span><span class="p">${r[1]} <span class="${r[2][0] === "-" ? "dn" : "up"}">${r[2]}</span></span></div>`).join("");
+      const tp = clamp((lt - 2.2) / 1); return cap(1, 5, v.s1, v.s1b, lt) + phone(lt, rows + `<div class="tap" style="left:${300 - tp * 40}px;top:${280 - tp * 80}px;opacity:${lt > 2.2 && lt < 4.2 ? 1 : 0};transform:scale(${lt > 3.1 && lt < 3.5 ? .8 : 1})"></div>`, C.watch); }],
+    [8, (lt) => { const q = Math.round(10 * ease((lt - 2) / 2.2)); return cap(2, 5, v.s2, v.s2b, lt) + phone(lt, `<div class="field"><span>${C.qty}</span><b>${q}</b></div><div class="field"><span>${C.value}</span><b>${inr(q * 1500.4)}</b></div><div class="btn" style="opacity:.35;margin-top:30px">${C.buy}</div>`, "RELIANCE · ₹1,500.40"); }],
+    [9, (lt) => cap(3, 5, v.s3, v.s3b, lt) + phone(lt, chart(UP, 416, 300, 60, [{ v: 1485, c: "#FF5D5D", t: C.stop, p: (lt - 2.5) / 1.5 }]) + `<div class="field" style="margin-top:14px;${enter(lt, 4.2)}"><span>${C.stop}</span><b class="dn">₹1,485.00</b></div>`, "RELIANCE · 5m")],
+    [7, (lt) => { const pr = lt > 2 && lt < 2.4 ? .94 : 1; return cap(4, 5, v.s4, v.s4b, lt) + phone(lt, `<div class="field"><span>${C.qty}</span><b>10</b></div><div class="field"><span>${C.stop}</span><b class="dn">₹1,485.00</b></div><div class="btn" style="margin-top:24px;transform:scale(${pr});box-shadow:0 0 ${lt > 2 ? 40 : 0}px rgba(34,197,94,.7)">${C.buy}</div>${lt > 2.5 ? `<div class="toast tg" style="${enter(lt, 2.5, .4)}">✓ ${v.bought}</div>` : ""}<div class="tap" style="left:200px;top:300px;opacity:${lt > 1.3 && lt < 3 ? 1 : 0};transform:scale(${pr})"></div>`, "RELIANCE · ₹1,500.40"); }],
+    [9, (lt) => { const upto = 60 + 59 * clamp((lt - 1) / 7), pnl = (UP[Math.floor(upto) - 1] - 1500.4) * 10;
+      return cap(5, 5, v.s5, v.s5b, lt) + phone(lt, `<div class="row"><span style="font-family:Inter">RELIANCE ×10</span><span class="p ${pnl >= 0 ? "up" : "dn"}">${pnl >= 0 ? "+" : "−"}${inr(Math.abs(pnl))}</span></div>` + chart(UP, 416, 300, upto, [{ v: 1485, c: "#FF5D5D", t: C.stop, p: 1 }, { v: 1530, c: "#2BD576", t: C.target, p: (lt - 4) / 1.2 }]), C.positions); }],
+    [6, ruleScene(v.ruleText)], [5, outroScene(nextSub(2))]]; },
+
+  2: () => { const v = L.v2; return [
+    [6, titleScene(2, v.title, v.sub)],
+    [8, (lt) => cap(1, 4, v.a, v.ab, lt) + phone(lt, chart(DROP, 416, 330, 30, [{ v: 1500, c: "#4F8CFF", t: C.entry, p: (lt - 1.5) / 1.2 }], 1420, 1530) + `<div class="toast tg" style="${enter(lt, 3)}">✓ BUY 10 RELIANCE @ ₹1,500</div>`, "RELIANCE · 5m")],
+    [9, (lt) => cap(2, 4, v.b, v.bb, lt) + phone(lt, chart(DROP, 416, 300, 30, [{ v: 1500, c: "#4F8CFF", t: C.entry, p: 1 }, { v: 1485, c: "#FF5D5D", t: C.stop, p: (lt - 1.5) / 1.2 }], 1420, 1530) + `<div class="field" style="margin-top:14px;${enter(lt, 3.5)}"><span>${v.maxLoss}</span><b class="dn">(1,500 − 1,485) × 10 = ₹150</b></div>`, "RELIANCE · 5m")],
+    [9, (lt) => { const upto = 30 + 34 * clamp((lt - 1) / 4.5), hit = lt > 5.2; return cap(3, 4, v.c, v.cb, lt) + phone(lt, chart(DROP, 416, 330, hit ? 52 : Math.min(upto, 52), [{ v: 1500, c: "#4F8CFF", t: C.entry, p: 1 }, { v: 1485, c: "#FF5D5D", t: C.stop, p: 1 }], 1420, 1530) + (hit ? `<div class="toast tr" style="${enter(lt, 5.2, .4)}">${v.slHit} · −₹150</div>` : ""), "RELIANCE · 5m"); }],
+    [9, (lt) => { const upto = 52 + 66 * clamp((lt - 1) / 6.5), loss = Math.max(0, (1500 - DROP[Math.floor(upto) - 1]) * 10); return cap(4, 4, v.d, v.db, lt) + phone(lt, `<div class="row"><span>${v.loss}</span><span class="p dn">−${inr(loss)}</span></div>` + chart(DROP, 416, 300, upto, [{ v: 1500, c: "#4F8CFF", t: C.entry, p: 1 }], 1420, 1530), "RELIANCE · 5m"); }],
+    [6, ruleScene(v.ruleText)], [5, outroScene(nextSub(3))]]; },
+
+  3: () => { const v = L.v3; return [
+    [6, titleScene(3, v.title, v.sub)],
+    [9, (lt) => cap(1, 4, v.a, v.ab, lt) + phone(lt, candle(110, 132, 138, 104, { body: ease((lt - 1) / 1.2), wick: clamp((lt - 2.4) / .6) }, { oc: clamp((lt - 3.5) / .6), hl: 0 }))],
+    [9, (lt) => cap(2, 4, v.b, v.bb, lt) + phone(lt, candle(132, 110, 137, 103, { body: ease((lt - 1) / 1.2), wick: clamp((lt - 2.4) / .6) }, { oc: clamp((lt - 3.5) / .6), hl: 0 }))],
+    [9, (lt) => cap(3, 4, v.c, v.cb, lt) + phone(lt, candle(110, 132, 140, 100, { body: 1, wick: 1 }, { oc: .35, hl: clamp((lt - 1.5) / .8) }))],
+    [9, (lt) => { const n = Math.floor(clamp((lt - 1) / 5) * 14); let s = `<svg width="416" height="330" viewBox="0 0 416 330">`; let p = 160;
+      for (let i = 0; i < n; i++) { const o = p, c = p + Math.sin(i * 1.7) * 30 + (i % 3 === 0 ? -14 : 10), hi = Math.min(o, c) - 15, lo = Math.max(o, c) + 15; const x = 12 + i * 29, col = c < o ? "#22C55E" : "#EF4444";
+        s += `<line x1="${x + 9}" x2="${x + 9}" y1="${hi}" y2="${lo}" stroke="${col}" stroke-width="3"/><rect x="${x}" y="${Math.min(o, c)}" width="18" height="${Math.max(3, Math.abs(c - o))}" rx="3" fill="${col}"/>`; p = c; }
+      s += `</svg>`; const tf = ["1m", "5m", "15m", "1D"].map((t, i) => `<span class="chip" style="${t === "5m" ? "background:#4F8CFF;color:#fff" : ""};margin-right:6px">${t}</span>`).join("");
+      return cap(4, 4, v.d, v.db, lt) + phone(lt, `<div style="margin-bottom:10px">${tf}</div>` + s, "RELIANCE"); }],
+    [6, ruleScene(v.ruleText)], [5, outroScene(nextSub(4))]]; },
+
+  4: () => { const v = L.v4; return [
+    [6, titleScene(4, v.title, v.sub)],
+    [10, (lt) => cap(1, 3, v.a, v.ab, lt) + phone(lt, `<div class="card" style="${enter(lt, .8)}"><h3>⚡ MIS</h3><div>🕘 9:15 → 🕒 3:20 PM</div><div class="up">✓ ${v.sameDay}</div><div class="dn">⏱ ${v.autoClose}</div></div>` + `<div class="field" style="margin-top:14px;${enter(lt, 3)}"><span>RELIANCE ×10 · MIS</span><b>${lt > 6 ? `<span class="dn">3:20 PM ✓</span>` : "OPEN"}</b></div>`)],
+    [10, (lt) => cap(2, 3, v.b, v.bb, lt) + phone(lt, `<div class="card" style="${enter(lt, .8)}"><h3>📦 CNC</h3><div>📅 Mon → Tue → Wed → …</div><div class="up">✓ ${v.manyDays}</div><div>₹ ${v.fullAmount}: ${inr(15004)}</div></div>`)],
+    [9, (lt) => { const pick = lt > 3 ? "MIS" : ""; const opt = (t) => `<div class="btn" style="flex:1;font-size:24px;padding:16px;${pick === t ? "" : "background:#141B2C;color:#E8EDF7"}">${t}</div>`;
+      return cap(3, 3, v.c, v.cb, lt) + phone(lt, `<div class="field"><span>${C.qty}</span><b>10</b></div><div style="display:flex;gap:10px">${opt("MIS")}${opt("CNC")}</div><div class="btn" style="margin-top:20px">${C.buy}</div><div class="tap" style="left:70px;top:150px;opacity:${lt > 2 && lt < 4 ? 1 : 0}"></div>`, "RELIANCE · ₹1,500.40"); }],
+    [6, ruleScene(v.ruleText)], [5, outroScene(nextSub(5))]]; },
+
+  5: () => { const v = L.v5; return [
+    [6, titleScene(5, v.title, v.sub)],
+    [9, (lt) => cap(1, 3, v.a, v.ab, lt) + phone(lt, `<div class="field" style="${enter(lt, .8)}"><span>${v.capital}</span><b>₹10,00,000</b></div><div class="field" style="${enter(lt, 2.5)}"><span>${v.risk1}</span><b class="dn">₹10,000</b></div>`)],
+    [9, (lt) => cap(2, 3, v.b, v.bb, lt) + phone(lt, chart(UP, 416, 230, 60, [{ v: 1500, c: "#4F8CFF", t: C.entry, p: (lt - 1) / 1 }, { v: 1485, c: "#FF5D5D", t: C.stop, p: (lt - 2) / 1 }]) + `<div class="field" style="margin-top:16px;${enter(lt, 3.5)}"><span>${v.perShare}</span><b class="dn">₹15</b></div>`, "RELIANCE · 5m")],
+    [9, (lt) => { const n = Math.round(666 * ease((lt - 3) / 2)); return cap(3, 3, v.c, v.cb, lt) + phone(lt, `<div class="calc" style="${enter(lt, 1)}">₹10,000 ÷ ₹15</div><div class="calc" style="font-size:56px;${enter(lt, 2.5)}" ><span class="up">${n}</span></div><div style="text-align:center;font-size:22px;${enter(lt, 3)}">${v.shares}</div>`); }],
+    [6, ruleScene(v.ruleText)], [6, outroScene(nextSub(6))]]; },
+};
+
+function fit() {
+  for (const el of document.querySelectorAll(".fit")) {
+    const t = el.querySelector("h1, .title"); if (!t) continue;
+    let fs = parseFloat(getComputedStyle(t).fontSize), guard = 0;
+    while ((el.scrollHeight > el.clientHeight + 2 || t.scrollWidth > t.clientWidth + 2) && fs > 22 && guard++ < 30) { fs -= 2; t.style.fontSize = fs + "px"; }
+    const p = el.querySelector("p, .sub"); let ps = p ? parseFloat(getComputedStyle(p).fontSize) : 0; guard = 0;
+    while (p && el.scrollHeight > el.clientHeight + 2 && ps > 15 && guard++ < 10) { ps -= 1; p.style.fontSize = ps + "px"; }
+  }
+}
+let SC = [];
+window.render = (t) => {
+  const total = SC.reduce((a, b) => a + b[0], 0);
+  let i = 0, s = 0;
+  while (i < SC.length - 1 && t >= s + SC[i][0]) { s += SC[i][0]; i++; }
+  const lt = t - s, out = clamp((SC[i][0] - lt) / .45);
+  const st = document.getElementById("stage");
+  st.style.fontFamily = `"${L.font}", Inter, sans-serif`;
+  st.className = L.font === "Inter" ? "" : "indic";
+  st.innerHTML = `<div class="brand">🔥 PAPER<b>RALLY</b></div><div style="position:absolute;inset:0;opacity:${i === SC.length - 1 ? 1 : out}">${SC[i][1](lt)}</div><div class="bar" style="width:${(Math.floor(t * 2) / 2 / total) * 100}%"></div>`;
+  fit();
+  return st.innerHTML;
+};
+window.setup = (lang, vid) => { L = STRINGS[lang]; C = L.c; SC = VIDEOS[vid](); return SC.map((x) => x[0]); };
+const q = new URLSearchParams(location.search);
+if (q.get("lang")) { setup(q.get("lang"), +(q.get("v") || 1)); render(+(q.get("t") || 0)); }
+</script></body></html>

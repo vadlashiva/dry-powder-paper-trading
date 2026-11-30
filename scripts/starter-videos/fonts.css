@@ -1,0 +1,28 @@
+@font-face { font-family: "Noto Sans Devanagari"; font-weight: 400; src: url(node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2); }
+@font-face { font-family: "Noto Sans Devanagari"; font-weight: 700; src: url(node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff2); }
+@font-face { font-family: "Noto Sans Devanagari"; font-weight: 800; src: url(node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-800-normal.woff2); }
+@font-face { font-family: "Noto Sans Bengali"; font-weight: 400; src: url(node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff2); }
+@font-face { font-family: "Noto Sans Bengali"; font-weight: 700; src: url(node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-700-normal.woff2); }
+@font-face { font-family: "Noto Sans Bengali"; font-weight: 800; src: url(node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-800-normal.woff2); }
+@font-face { font-family: "Noto Sans Telugu"; font-weight: 400; src: url(node_modules/@fontsource/noto-sans-telugu/files/noto-sans-telugu-telugu-400-normal.woff2); }
+@font-face { font-family: "Noto Sans Telugu"; font-weight: 700; src: url(node_modules/@fontsource/noto-sans-telugu/files/noto-sans-telugu-telugu-700-normal.woff2); }
+@font-face { font-family: "Noto Sans Telugu"; font-weight: 800; src: url(node_modules/@fontsource/noto-sans-telugu/files/noto-sans-telugu-telugu-800-normal.woff2); }
+@font-face { font-family: "Noto Sans Tamil"; font-weight: 400; src: url(node_modules/@fontsource/noto-sans-tamil/files/noto-sans-tamil-tamil-400-normal.woff2); }
+@font-face { font-family: "Noto Sans Tamil"; font-weight: 700; src: url(node_modules/@fontsource/noto-sans-tamil/files/noto-sans-tamil-tamil-700-normal.woff2); }
+@font-face { font-family: "Noto Sans Tamil"; font-weight: 800; src: url(node_modules/@fontsource/noto-sans-tamil/files/noto-sans-tamil-tamil-800-normal.woff2); }
+@font-face { font-family: "Noto Sans Gujarati"; font-weight: 400; src: url(node_modules/@fontsource/noto-sans-gujarati/files/noto-sans-gujarati-gujarati-400-normal.woff2); }
+@font-face { font-family: "Noto Sans Gujarati"; font-weight: 700; src: url(node_modules/@fontsource/noto-sans-gujarati/files/noto-sans-gujarati-gujarati-700-normal.woff2); }
+@font-face { font-family: "Noto Sans Gujarati"; font-weight: 800; src: url(node_modules/@fontsource/noto-sans-gujarati/files/noto-sans-gujarati-gujarati-800-normal.woff2); }
+@font-face { font-family: "Noto Sans Kannada"; font-weight: 400; src: url(node_modules/@fontsource/noto-sans-kannada/files/noto-sans-kannada-kannada-400-normal.woff2); }
+@font-face { font-family: "Noto Sans Kannada"; font-weight: 700; src: url(node_modules/@fontsource/noto-sans-kannada/files/noto-sans-kannada-kannada-700-normal.woff2); }
+@font-face { font-family: "Noto Sans Kannada"; font-weight: 800; src: url(node_modules/@fontsource/noto-sans-kannada/files/noto-sans-kannada-kannada-800-normal.woff2); }
+@font-face { font-family: "Noto Sans Malayalam"; font-weight: 400; src: url(node_modules/@fontsource/noto-sans-malayalam/files/noto-sans-malayalam-malayalam-400-normal.woff2); }
+@font-face { font-family: "Noto Sans Malayalam"; font-weight: 700; src: url(node_modules/@fontsource/noto-sans-malayalam/files/noto-sans-malayalam-malayalam-700-normal.woff2); }
+@font-face { font-family: "Noto Sans Malayalam"; font-weight: 800; src: url(node_modules/@fontsource/noto-sans-malayalam/files/noto-sans-malayalam-malayalam-800-normal.woff2); }
+@font-face { font-family: "Noto Sans Gurmukhi"; font-weight: 400; src: url(node_modules/@fontsource/noto-sans-gurmukhi/files/noto-sans-gurmukhi-gurmukhi-400-normal.woff2); }
+@font-face { font-family: "Noto Sans Gurmukhi"; font-weight: 700; src: url(node_modules/@fontsource/noto-sans-gurmukhi/files/noto-sans-gurmukhi-gurmukhi-700-normal.woff2); }
+@font-face { font-family: "Noto Sans Gurmukhi"; font-weight: 800; src: url(node_modules/@fontsource/noto-sans-gurmukhi/files/noto-sans-gurmukhi-gurmukhi-800-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 400; src: url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 700; src: url(node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 800; src: url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2); }
+@font-face { font-family: Mono; font-weight: 700; src: url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2); }
