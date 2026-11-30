@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { loadLang, saveLang } from "./i18n";
 import { track } from "./growth";
+import { SafetyBox, AngelKeyGuide, liveKeyHint } from "./comfort";
 
 // Where "Open a free Angel One account" goes. If you join Angel One's referral programme,
 // put your referral link here instead.
@@ -158,19 +159,24 @@ function CopyRow({ label, value, t }) {
 }
 
 function useSetupLang() {
-  const [lang, setLangState] = useState(() => { const l = loadLang(); return TEXT[l] ? l : "en"; });
+  const [lang, setLangState] = useState(() => {
+    let saved = null;
+    try { saved = localStorage.getItem("pr_lang"); } catch { /* storage unavailable */ }
+    if (!saved) { const nav = (navigator.language || "").slice(0, 2); if (nav === "hi" || nav === "kn") return nav; }
+    const l = loadLang(); return TEXT[l] ? l : "en";
+  });
   const setLang = (l) => { setLangState(l); saveLang(l); track("setup_lang", { lang: l }); };
   const langs = (
-    <div className="setupLangs" role="group" aria-label="Language">
+    <><div className="dim setupLangLabel">Language / भाषा / ಭಾಷೆ</div><div className="setupLangs" role="group" aria-label="Language">
       {LANGS.map(([id, name]) => <button key={id} type="button" aria-pressed={lang === id} className={lang === id ? "setupLangOn" : ""} onClick={() => setLang(id)}>{name}</button>)}
-    </div>
+    </div></>
   );
   return { lang, t: TEXT[lang], langs };
 }
 
 // First question for a new user: do they already have an Angel One account?
 export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice }) {
-  const { t, langs } = useSetupLang();
+  const { lang, t, langs } = useSetupLang();
   const [noAccount, setNoAccount] = useState(false);
   if (noAccount) {
     return (
@@ -198,6 +204,7 @@ export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice }) {
         <button type="button" className="btn btnBull" onClick={() => { track("setup_has_account", { answer: "yes" }); onYes(); }}>{t.yes}</button>
         <button type="button" className="btn btnGhost" onClick={() => { track("setup_has_account", { answer: "no" }); setNoAccount(true); }}>{t.no}</button>
       </div>
+      <SafetyBox lang={lang} />
       {onPractice && <PracticeBox t={t} onPractice={() => onPractice("question")} />}
       <button type="button" className="setupLink" onClick={() => { track("setup_other_broker", { from: "question" }); onOther(); }}>{t.other}</button>
       <br />
@@ -341,7 +348,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
           <div className="dim angelNote">{ipState === "failed" ? t.ipFail : t.ipNote}</div>
         </>)}
       </>)}
-      {step === 3 && (<><h2>{t.s3t}</h2><p>{s3}</p></>)}
+      {step === 3 && (<><h2>{t.s3t}</h2><p>{s3}</p>{broker.id === "angel" && <AngelKeyGuide lang={lang} />}</>)}
       {step === 4 && (<>
         <h2>{t.s4t(name)}</h2>
         <label htmlFor="brokerKey">{broker.keyLabel}</label>
@@ -355,7 +362,9 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
           <label htmlFor="brokerSecret">{t.secretLabel}</label>
           <input id="brokerSecret" type="password" autoComplete="off" spellCheck={false} value={secret} onChange={(e) => { setSecret(e.target.value); setBad(""); }} />
         </>)}
+        {(() => { const h = !bad && liveKeyHint(broker.id, cleanKey(key), keyProblem(broker.id, cleanKey(key)), lang); return h ? <div className={`keyHint ${h.kind}`} role="status">{h.kind === "ok" ? "✓ " : ""}{h.text}</div> : null; })()}
         {cleaned && !bad && <div className="dim angelNote">{t.cleaned}</div>}
+        {broker.id === "angel" && (bad === "secret" || bad === "short" || bad === "chars") && <AngelKeyGuide lang={lang} />}
         {(bad || error) && <div className="authError" role="alert">{bad ? badMsg : error}</div>}
         <button type="submit" className="btn btnBull authSubmit" disabled={!key.trim()}>{t.connect(name)}</button>
         {!key.trim() && (
@@ -366,7 +375,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
             <button type="button" className="setupLink" onClick={() => { track("setup_restart", { broker: broker.id }); setStep(1); }}>{t.restart}</button>
           </div>
         )}
-        <div className="dim angelNote">{t.note(name)}</div>
+        <SafetyBox lang={lang} />
         <details className="setupHelp"><summary>{t.helpT}</summary><ul><li>{t.h1}</li><li>{t.h2}</li><li>{t.h3}</li></ul></details>
       </>)}
       <div className="setupNav">

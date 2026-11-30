@@ -24,6 +24,7 @@ export const loginUrl = () => `${BASE}/v2/login/authorization/dialog?response_ty
 // Upstox explains why a login failed; keep its reason so the person knows what to fix.
 const LOGIN_HELP = {
   UDAPI100069: "Upstox says your API Key or API Secret is wrong. Open your app on Upstox, copy both again, then choose \"Use a different key\".",
+  UDAPI100058: "Upstox says no trading segments are active on your account. Reactivate a segment in the Upstox app (Profile, then Segments), then connect again.",
 };
 function loginError(json) {
   const e = (json?.errors || [])[0] || {};

@@ -90,3 +90,54 @@ export async function notify(title, body, { tag, force = false } = {}) {
     new Notification(title, opts);
   } catch (e) { /* notifications blocked or unsupported here */ }
 }
+
+/* ---------------- morning reminders (web push) ---------------- */
+// Public half of the VAPID key pair; the private half lives only in the push_config table.
+export const VAPID_PUBLIC_KEY = "BI6nKzXDWrLzw-WD9zBuCxLYtAumcAsKB4aSJXG9icTaeQN78sZwbrbsMU9H-7fgUV3mgc4mpAp96Mrw8p3sRFM";
+
+export function pushSupported() {
+  return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && notificationsSupported();
+}
+
+function b64ToBytes(b64) {
+  const s = atob((b64 + "=".repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+
+async function swReg() {
+  const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register("/sw.js"));
+  return navigator.serviceWorker.ready.then(() => reg);
+}
+
+// Is this phone already signed up for reminders?
+export async function reminderOn() {
+  if (!pushSupported() || Notification.permission !== "granted") return false;
+  try { return !!(await (await swReg()).pushManager.getSubscription()); } catch { return false; }
+}
+
+// Ask permission, subscribe this phone and save it for the user. Returns "on" | "denied" | "unsupported" | "error".
+export async function turnOnReminders(supabase, userId, lang = "en") {
+  if (!pushSupported()) return "unsupported";
+  const perm = await requestNotifications();
+  if (perm !== "granted") return perm === "denied" ? "denied" : "error";
+  try {
+    const reg = await swReg();
+    const sub = (await reg.pushManager.getSubscription())
+      || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) }));
+    const j = sub.toJSON();
+    const { error } = await supabase.from("push_subscriptions").upsert({
+      endpoint: j.endpoint, user_id: userId, p256dh: j.keys.p256dh, auth: j.keys.auth, lang: ["en", "hi", "kn"].includes(lang) ? lang : "en",
+    });
+    if (error) throw error;
+    return "on";
+  } catch (e) { console.warn("reminder signup failed", e); return "error"; }
+}
+
+export async function turnOffReminders(supabase) {
+  try {
+    const sub = await (await swReg()).pushManager.getSubscription();
+    if (!sub) return;
+    await supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+    await sub.unsubscribe();
+  } catch (e) { console.warn("reminder off failed", e); }
+}
