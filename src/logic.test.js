@@ -275,3 +275,54 @@ test("square-off is due from 3:20 PM IST, and on any later day", () => {
   expect(intradayClosed(istMs(2026, 11, 23, 15, 25))).toBe(true);
   expect(intradayClosed(istMs(2026, 11, 23, 9, 30))).toBe(false);
 });
+
+import { bsPrice, expiryFor, toOptionTrades, capitalStats, optionCharges, yearsTo } from "./optionModel";
+
+describe("rule tester: options and rupees", () => {
+  test("Black-Scholes obeys put-call parity", () => {
+    const S = 25000, K = 25050, T = 3 / 365, r = 0.065;
+    const c = bsPrice(S, K, T, 0.13, true), p = bsPrice(S, K, T, 0.13, false);
+    near(c - p, S - K * Math.exp(-r * T), 0.5);
+  });
+
+  test("expiries: NIFTY weekly Tuesday, SENSEX Thursday, BANKNIFTY last Tuesday, holidays move back", () => {
+    expect(expiryFor("2026-11-27", "^NSEI")).toBe("2026-12-01");
+    expect(expiryFor("2026-12-01", "^NSEI")).toBe("2026-12-01");
+    expect(expiryFor("2026-11-30", "^BSESN")).toBe("2026-12-03");
+    expect(expiryFor("2026-11-03", "^NSEBANK")).toBe("2026-11-24");
+    // Tuesday 24 Nov missing from the loaded trading days (a holiday) -> Monday 23 Nov
+    const td = new Set(["2026-11-20", "2026-11-23", "2026-11-25", "2026-11-26"]);
+    expect(expiryFor("2026-11-20", "^NSEI", td)).toBe("2026-11-23");
+  });
+
+  test("time to expiry runs to 3:30 PM on expiry day", () => {
+    near(yearsTo("2026-12-01", "09:30", "2026-12-01") * 365 * 24, 6, 1e-9);
+  });
+
+  test("a winning long becomes a profitable ATM call after charges; a stop-out loses", () => {
+    const base = { d: "2026-11-26", inT: "09:30", reason: "target", exT: "13:00" };
+    const win = { ...base, side: 1, entry: 26000, exit: 26200, stop: 25900, target: 26200, pts: 200 };
+    const lose = { ...base, side: 1, entry: 26000, exit: 25900, stop: 25900, target: 26200, pts: -100, reason: "stop" };
+    const [w, l] = toOptionTrades([win, lose], "^NSEI", { ivPct: 13, slip: 0.5, qty: 65 });
+    expect(w.opt).toBe("CE"); expect(w.K).toBe(26000); expect(w.expiry).toBe("2026-12-01");
+    expect(w.rupees).toBeGreaterThan(0); expect(l.rupees).toBeLessThan(0);
+    expect(w.charges).toBeGreaterThan(40);
+    // an option buyer can never lose more than the premium paid plus charges
+    expect(-l.rupees).toBeLessThanOrEqual(l.outlay + l.charges + 1);
+    const [s] = toOptionTrades([{ ...win, side: -1, exit: 25800 }], "^NSEI", { ivPct: 13, slip: 0, qty: 65 });
+    expect(s.opt).toBe("PE"); expect(s.rupees).toBeGreaterThan(0);
+  });
+
+  test("option charges include ₹40 brokerage and STT on the sell side", () => {
+    const c = optionCharges(100, 150, 65);
+    expect(c).toBeGreaterThan(40 + 150 * 65 * 0.0015);
+    expect(c).toBeLessThan(100);
+  });
+
+  test("capital stats: net, return, deepest dip and losing streak", () => {
+    const tr = [1000, -500, -700, 2000, -300].map((r) => ({ rupees: r }));
+    const c = capitalStats(tr, 100000);
+    expect(c.net).toBe(1500); near(c.ret, 1.5); expect(c.dd).toBe(1200); expect(c.maxL).toBe(2);
+    expect(c.worst).toBe(-700); expect(c.best).toBe(2000); expect(c.end).toBe(101500);
+  });
+});

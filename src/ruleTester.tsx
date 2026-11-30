@@ -5,6 +5,7 @@
 // whether the stop or the target came first.
 import { track } from "./growth";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { toOptionTrades, toIndexRupees, capitalStats, istParts } from "./optionModel";
 
 const INDEXES = [["^NSEI", "NIFTY"], ["^NSEBANK", "BANKNIFTY"], ["^BSESN", "SENSEX"]];
 const PERIODS = [[1, "1 month"], [3, "3 months"], [6, "6 months"], [12, "1 year"]];
@@ -184,7 +185,7 @@ function useCanvas(draw, deps) {
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
   return ref;
 }
-function Equity({ curve }) {
+function Equity({ curve, label = "Equity curve in points" }) {
   const ref = useCanvas((g, w, h) => {
     const p = { l: 52, r: 8, t: 8, b: 16 }, mn = Math.min(0, ...curve), mx = Math.max(0, ...curve), sp = mx - mn || 1;
     const X = (i) => p.l + (w - p.l - p.r) * (curve.length > 1 ? i / (curve.length - 1) : 0), Y = (v) => p.t + (h - p.t - p.b) * (1 - (v - mn) / sp);
@@ -194,7 +195,7 @@ function Equity({ curve }) {
     g.strokeStyle = curve[curve.length - 1] >= 0 ? css("--bull") : css("--bear"); g.lineWidth = 2; g.beginPath();
     curve.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)))); g.stroke();
   }, [curve]);
-  return <canvas ref={ref} className="rtCanvas" style={{ height: 170 }} aria-label="Equity curve in points" />;
+  return <canvas ref={ref} className="rtCanvas" style={{ height: 170 }} aria-label={label} />;
 }
 function DayChart({ day, s, I, run, revealed }) {
   const ref = useCanvas((g, w, h) => {
@@ -228,6 +229,11 @@ function DayChart({ day, s, I, run, revealed }) {
 
 /* ---------------- panel ---------------- */
 const STORE = "pr_rule_tester";
+const MONEY = "pr_rule_tester_money";
+const MONEY_BASE = { mode: "index", capital: 200000, ivPct: 13, slip: 0.5, skipExp: false };
+const loadMoney = () => { try { return { ...MONEY_BASE, ...(JSON.parse(localStorage.getItem(MONEY) || "{}")) }; } catch (e) { return { ...MONEY_BASE }; } };
+const inr = (x) => "₹" + fmt(Math.abs(x), 0);
+const sinr = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + inr(x);
 const loadSaved = () => { try { return { ...BASE, ...(JSON.parse(localStorage.getItem(STORE) || "{}")) }; } catch (e) { return { ...BASE }; } };
 
 export function RuleTester({ api }) {
@@ -241,6 +247,10 @@ export function RuleTester({ api }) {
   const [lots, setLots] = useState(1);
   const [pick, setPick] = useState(null); const [practice, setPractice] = useState(false); const [revealed, setRevealed] = useState(true);
   const [compare, setCompare] = useState(null);
+  const [money, setMoney] = useState(loadMoney);
+  const setM = (k) => (v) => setMoney((o) => ({ ...o, [k]: v }));
+  useEffect(() => { try { localStorage.setItem(MONEY, JSON.stringify(money)); } catch (e) {} }, [money]);
+  const opt = money.mode === "options";
   const set = (k) => (v) => { setPreset(""); setS((o) => ({ ...o, [k]: v })); };
   useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }, [s]);
   useEffect(() => { setS((o) => ({ ...o, cost })); }, [cost]);
@@ -256,7 +266,16 @@ export function RuleTester({ api }) {
       }
       const d = groupDays(rows);
       if (!d.length) throw new Error("no candles came back");
-      setCache((c) => ({ ...c, [key]: d })); setPick(null); setCompare(null);
+      // India VIX over the same period prices the options. Optional: without it a fixed IV is used.
+      const vx = {};
+      try {
+        setLoading("Loading India VIX…");
+        for (let a = from; a < to; a += 30 * 86400000) {
+          const b = Math.min(a + 30 * 86400000, to);
+          for (const r of await api.fetchIntraday("^INDIAVIX", Math.floor(a / 1000), Math.floor(b / 1000))) { const [dd, tt] = istParts(r.time); if (r.close > 0) vx[dd + " " + tt] = r.close; }
+        }
+      } catch (e) { /* fall back to the fixed IV */ }
+      setCache((c) => ({ ...c, [key]: d, [key + "|vix"]: vx })); setPick(null); setCompare(null);
     } catch (e) { setErr(`Couldn't load candles from your broker (${e.message || e}). Check that your broker is connected, then try again.`); }
     finally { setLoading(""); }
   };
@@ -266,6 +285,24 @@ export function RuleTester({ api }) {
   const st = useMemo(() => (res ? stats(res.trades) : null), [res]);
   const lot = api.lotFor ? api.lotFor(sym) : 1;
   const name = INDEXES.find((x) => x[0] === sym)[1];
+  const vixMap = cache[key + "|vix"] || {};
+  const vixN = Object.keys(vixMap).length;
+  // Rupee view of every trade: index points × quantity, or a modelled ATM option trade.
+  const ru = useMemo(() => {
+    if (!res) return null;
+    const qty = lot * Math.max(1, lots);
+    if (!opt) return { trades: toIndexRupees(res.trades, qty), dropped: 0 };
+    const vix = (d, t) => { const m = +t.slice(0, 2) * 60 + +t.slice(3); for (let k = m - (m % 5), i = 0; i < 4; i++, k -= 5) { const v = vixMap[d + " " + String(Math.floor(k / 60)).padStart(2, "0") + ":" + String(k % 60).padStart(2, "0")]; if (v) return v; } return null; };
+    const all = toOptionTrades(res.trades, sym, { vix: vixN ? vix : null, ivPct: money.ivPct, slip: money.slip, qty, tradingDays: new Set(days.map((x) => x.d)) });
+    const kept = money.skipExp ? all.filter((t) => !t.expiryDay) : all;
+    return { trades: kept, dropped: all.length - kept.length, all };
+  }, [res, opt, lot, lots, money.ivPct, money.slip, money.skipExp, vixMap, vixN, sym, days]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cs = useMemo(() => (ru ? capitalStats(ru.trades, money.capital) : null), [ru, money.capital]);
+  const need = useMemo(() => {
+    if (!ru || !ru.trades.length) return 0;
+    if (opt) return Math.max(...ru.trades.map((t) => t.outlay));
+    return Math.max(...ru.trades.map((t) => t.entry)) * lot * Math.max(1, lots) * 0.12; // rough futures margin, about 12% of contract value
+  }, [ru, opt, lot, lots]);
 
   const pickDay = (d) => { if (!days) return; setPick(d); setRevealed(!practice); };
   const random = () => { if (!days) return; let d; do { d = days[Math.floor(Math.random() * days.length)].d; } while (days.length > 1 && d === pick); pickDay(d); };
@@ -388,12 +425,23 @@ export function RuleTester({ api }) {
       <div className="stratRow">
         <Num label="Risk : reward (1 : x)" v={s.rr} on={set("rr")} step={0.25} min={0.25} />
         <Time label="Exit all by" v={s.exitT} on={set("exitT")} />
-        <Num label="Costs per trade (pts)" v={cost} on={setCost} step={0.5} min={0} />
-        <Num label="Lots" v={lots} on={setLots} min={1} />
+        {!opt && <Num label="Costs per trade (pts)" v={cost} on={setCost} step={0.5} min={0} />}
       </div>
       <label className="rtCheck"><input type="checkbox" checked={s.noTgt} onChange={(e) => set("noTgt")(e.target.checked)} /> No target: hold until the stop or the exit time</label>
       <label className="rtCheck"><input type="checkbox" checked={s.worst} onChange={(e) => set("worst")(e.target.checked)} /> If stop and target fall in the same 5-min candle, count it as a stop</label>
       <div className="rtRule">{ruleText(s)}</div>
+
+      <h4>Money</h4>
+      <div className="rtLabel">Trade it as</div>
+      <Chips label="Instrument" items={[["index", "Index points (futures)"], ["options", "ATM options (CE / PE)"]]} value={money.mode} onPick={setM("mode")} />
+      <div className="stratRow">
+        <Num label="Capital (₹)" v={money.capital} on={setM("capital")} step={10000} min={0} />
+        <Num label={`Lots (${lot} qty each)`} v={lots} on={setLots} min={1} />
+        {opt && <Num label="Slippage per side (premium pts)" v={money.slip} on={setM("slip")} step={0.25} min={0} />}
+        {opt && <Num label="IV if VIX missing (%)" v={money.ivPct} on={setM("ivPct")} step={0.5} min={1} />}
+      </div>
+      {opt && <label className="rtCheck"><input type="checkbox" checked={money.skipExp} onChange={(e) => setM("skipExp")(e.target.checked)} /> Skip expiry days (premiums on expiry day are the least reliable part of the model)</label>}
+      {opt && <div className="stratNote dim">Longs buy the at-the-money call, shorts the at-the-money put, nearest {sym === "^NSEBANK" ? "monthly" : "weekly"} expiry. Entry, stop, target and exit times come from the index rule above. Premiums are calculated (Black-Scholes) from the index and {days ? (vixN ? "India VIX at that moment" : `a fixed ${money.ivPct}% IV — India VIX didn't load`) : "India VIX"}; brokerage, STT, exchange fees, stamp duty and GST are deducted.</div>}
 
       {days && st && <>
         <h4>Test one day</h4>
@@ -425,6 +473,26 @@ export function RuleTester({ api }) {
           <Stat k="🎯 Target / 🛑 Stop / ⏱ Time" v={`${st.tgt} / ${st.stp} / ${st.n - st.tgt - st.stp}`} />
         </div>
         <div style={{ marginTop: 12 }}><Equity curve={st.curve} /></div>
+
+        {cs && ru && <>
+          <h4>With {inr(money.capital)} — {opt ? `ATM options, ${lots} lot${lots > 1 ? "s" : ""}` : `index points, ${lots} lot${lots > 1 ? "s" : ""}`}</h4>
+          {ru.trades.length ? <p className="stratDesc"><b>{cs.net >= 0 ? "Made" : "Lost"} {inr(cs.net)}{opt ? " after charges" : ""}</b> ({cs.net >= 0 ? "+" : "−"}{fmt(Math.abs(cs.ret), 1)}% on capital) over {ru.trades.length} trades, ending at {inr(cs.end)}. The worst trade lost {inr(cs.worst)} ({fmt(cs.worstPct, 1)}% of capital); the deepest dip was {inr(cs.dd)} ({fmt(cs.ddPct, 1)}%), with {cs.maxL} losses in a row at worst.{opt && ru.dropped ? ` ${ru.dropped} expiry-day trade${ru.dropped > 1 ? "s" : ""} skipped.` : ""}</p>
+            : <p className="stratDesc">No trades to count.</p>}
+          {need > money.capital && <div className="rtWarn">⚠ {opt ? `The costliest entry needed ${inr(need)} of premium` : `${lots} lot${lots > 1 ? "s" : ""} needs roughly ${inr(need)} of futures margin`}, more than your {inr(money.capital)} capital. Use fewer lots or more capital.</div>}
+          {cs.ddPct >= 25 && <div className="rtWarn">⚠ The deepest dip was {fmt(cs.ddPct, 0)}% of capital. Most traders could not sit through that; try fewer lots.</div>}
+          {opt && ru.all && !money.skipExp && ru.all.some((t) => t.expiryDay) && (() => { const e = ru.all.filter((t) => t.expiryDay), x = e.reduce((a, t) => a + t.rupees, 0); return Math.abs(x) > Math.abs(cs.net) * 0.3 ? <div className="rtWarn">⚠ {e.length} expiry-day trades made {sinr(x)} of this. Expiry-day premiums are the hardest to model, so tick "Skip expiry days" to see the result without them.</div> : null; })()}
+          <div className="stratStats">
+            <Stat k={opt ? "Net ₹ after charges" : "Net ₹"} v={sinr(cs.net)} cls={tone(cs.net)} />
+            <Stat k="Return on capital" v={`${plus(cs.ret, 1)}%`} cls={tone(cs.ret)} />
+            <Stat k="Win rate" v={`${ru.trades.length ? fmt((cs.wins / ru.trades.length) * 100, 0) : 0}%`} />
+            <Stat k="Worst trade" v={sinr(cs.worst)} cls={cs.worst < 0 ? "rtNeg" : ""} />
+            <Stat k="Best trade" v={sinr(cs.best)} cls={tone(cs.best)} />
+            <Stat k="Deepest dip" v={`${inr(cs.dd)} (${fmt(cs.ddPct, 1)}%)`} cls={cs.dd ? "rtNeg" : ""} />
+            {opt && <Stat k="Avg premium paid" v={inr(ru.trades.reduce((a, t) => a + t.outlay, 0) / Math.max(1, ru.trades.length))} />}
+            {opt && <Stat k="Charges paid" v={inr(ru.trades.reduce((a, t) => a + t.charges, 0))} />}
+          </div>
+          <div style={{ marginTop: 12 }}><Equity curve={cs.curve} label="Equity curve in rupees" /></div>
+        </>}
         {Object.keys(res.skips).length > 0 && <div className="stratNote dim">Days with no trade: {Object.entries(res.skips).map(([k, v]) => `${v} ${k}`).join(" · ")}</div>}
 
         <button className="btn btnGhost stratPlace" onClick={runCompare}>Compare timeframes &amp; stop / R:R variations</button>
@@ -439,12 +507,14 @@ export function RuleTester({ api }) {
         </>}
 
         <h4>Trades</h4>
-        <div className="stratLog"><table><thead><tr><th>Date</th><th>Side</th><th>In</th><th>Entry</th><th>Stop</th><th>Target</th><th>Out</th><th>Why</th><th>Points</th><th>R</th></tr></thead>
-          <tbody>{res.trades.length ? [...res.trades].reverse().map((t, i) => (
+        <div className="stratLog"><table><thead><tr><th>Date</th><th>Side</th><th>In</th><th>Entry</th><th>Stop</th><th>Target</th><th>Out</th><th>Why</th><th>Points</th><th>R</th>{opt && <th>Option</th>}{opt && <th>Premium in → out</th>}<th>₹</th></tr></thead>
+          <tbody>{ru && ru.trades.length ? [...ru.trades].reverse().map((t, i) => (
             <tr key={i} className={t.d === pick ? "rtSel" : ""} onClick={() => pickDay(t.d)} style={{ cursor: "pointer" }}>
               <td>{t.d}</td><td>{t.side > 0 ? "LONG" : "SHORT"}</td><td>{t.inT}</td><td>{fmt(t.entry)}</td><td>{fmt(t.stop)}</td><td>{t.target == null ? "–" : fmt(t.target)}</td><td>{t.exT}</td><td>{t.reason}</td>
-              <td className={tone(t.pts)}>{plus(t.pts)}</td><td className={tone(t.R)}>{plus(t.R, 2)}</td></tr>)) : <tr><td colSpan={10}>No trades with these settings.</td></tr>}</tbody></table></div>
-        <div className="stratNote dim">Points are index points; option premiums move differently (delta, decay, IV), so ₹ is an index-points estimate, not options P&amp;L. Entry is at the signal candle's close; real fills may differ. Index data has no volume, so VWAP rules are not available.</div>
+              <td className={tone(t.pts)}>{plus(t.pts)}</td><td className={tone(t.R)}>{plus(t.R, 2)}</td>
+              {opt && <td>{t.K} {t.opt}{t.expiryDay ? " · expiry" : ""}</td>}{opt && <td>{fmt(t.p0, 1)} → {fmt(t.p1, 1)}</td>}
+              <td className={tone(t.rupees)}>{sinr(t.rupees)}</td></tr>)) : <tr><td colSpan={opt ? 13 : 11}>No trades with these settings.</td></tr>}</tbody></table></div>
+        <div className="stratNote dim">{opt ? "Option premiums here are calculated, not traded prices: real premiums also depend on demand and on how IV moves during the day, especially on expiry day, so treat the ₹ result as an estimate." : "Points are index points; ₹ is points × quantity, like a futures trade. Switch Money to ATM options to see an options estimate."} Entry is at the signal candle's close; real fills may differ. Index data has no volume, so VWAP rules are not available.</div>
       </>}
     </div>
   );
