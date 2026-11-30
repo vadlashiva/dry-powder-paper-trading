@@ -68,7 +68,7 @@ test("the first question offers the practice market", () => {
   expect(onPractice).toHaveBeenLastCalledWith("no_account");
 });
 
-const fyers = { id: "fyers", name: "FYERS", site: "https://myapi.fyers.in/dashboard", needsSecret: true, keyLabel: "App ID", api: {} };
+const fyers = { id: "fyers", name: "FYERS", site: "https://fyers.in/web/api-dashboard/user-apps", needsSecret: true, keyLabel: "App ID", api: {} };
 const setupF = (props = {}) => render(<BrokerSetup brokers={{ fyers }} broker={fyers} hasKey={false} error="" onChoose={() => {}} onConnect={jest.fn()} onReconnect={() => {}} onForget={() => {}} onPreview={jest.fn()} brand={null} {...props} />);
 
 test("FYERS steps are FYERS-specific", () => {
