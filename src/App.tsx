@@ -4356,7 +4356,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
             <Play size={14} /> {replayBusy ? "Loading…" : replayActive ? "Restart day" : "Practice today"}
           </button>
           )}
-          <button className="resetBtn" onClick={onLogout}><LogOut size={14} /> Log out</button>
+          <button className="resetBtn logoutBtn" onClick={onLogout}><LogOut size={14} /> Log out</button>
         </div>
       </div>
 
@@ -5637,7 +5637,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
               <button className="btn btnGhost" onClick={() => { setMoreOpen(false); popOutChart(); }}><Maximize2 size={14} /> Pop-out chart</button>
               <button className="btn btnGhost" onClick={cycleTheme}><span className="themeEmoji">{THEMES[themeIdx].emoji}</span> Theme: {THEMES[themeIdx].name}</button>
               <button className="btn btnGhost" onClick={() => { setMoreOpen(false); setConfirmReset(true); }}><RotateCcw size={14} /> Reset account</button>
-              <button className="btn btnGhost" onClick={onLogout}><LogOut size={14} /> Log out</button>
+              <button className="btn btnGhost logoutBtn" onClick={onLogout}><LogOut size={14} /> Log out</button>
             </div>
             <div className="sheetLang"><span className="dim">Learning language</span><LangSwitch lang={lang} onChange={setLang} /></div>
           </div>
@@ -6879,6 +6879,8 @@ const CSS = `
 .firstTradeSteps { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 13px; color: var(--text); }
 .firstTradeSteps li::marker { color: var(--text-dim); font-weight: 700; }
 .firstTradeBtn { padding: 8px 14px; font-size: 13px; }
+.logoutBtn, .btn.logoutBtn { color: #fff !important; background: #D93838 !important; border-color: #D93838 !important; }
+.logoutBtn:hover, .btn.logoutBtn:hover { background: #B82828 !important; border-color: #B82828 !important; }
 .buyGlow { animation: buyGlow 1.4s ease-in-out infinite; }
 @keyframes buyGlow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bull) 70%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--bull) 0%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .buyGlow { animation: none; outline: 2px solid var(--bull); outline-offset: 2px; } }

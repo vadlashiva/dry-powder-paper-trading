@@ -28,7 +28,7 @@ with sync_playwright() as p:
         with open(f"{d}/list.txt", "w") as fh: fh.writelines(f"file 's{i}.mp4'\n" for i in range(len(SC)))
         total = sum(SC)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", f"{d}/list.txt", "-i", "music.m4a", "-map", "0:v", "-map", "1:a",
-            "-c:v", "copy", "-af", f"afade=t=out:st={total-3}:d=3", "-c:a", "aac", "-b:a", "96k", "-t", str(total), "-movflags", "+faststart", final + ".tmp.mp4"], check=True)
+            "-c:v", "copy", "-af", f"afade=t=out:st={total-3}:d=3,loudnorm=I=-16:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "96k", "-t", str(total), "-movflags", "+faststart", final + ".tmp.mp4"], check=True)
         os.replace(final + ".tmp.mp4", final)
         print("done", vid, lang, flush=True)
     b.close()
