@@ -127,3 +127,21 @@ test("the first question has a FYERS button", () => {
   fireEvent.click(screen.getByText("I have FYERS"));
   expect(onFyers).toHaveBeenCalled();
 });
+
+test("pasting the Step 2 Redirect URL or App Name instead of the key explains what happened", () => {
+  localStorage.setItem("pr_setup_step_angel", "4");
+  const onConnect = jest.fn();
+  setup({ onConnect });
+  const box = screen.getByLabelText("SmartAPI key");
+  fireEvent.change(box, { target: { value: "https://paperrally.in/" } });
+  expect(screen.getByRole("alert")).toHaveTextContent("you copied in Step 2");
+  expect(screen.getByRole("alert")).toHaveTextContent("API Key");
+  fireEvent.click(screen.getByRole("button", { name: "Connect Angel One" }));
+  expect(onConnect).not.toHaveBeenCalled();
+  fireEvent.change(box, { target: { value: "paperrally.in" } });
+  expect(screen.getByRole("alert")).toHaveTextContent("you copied in Step 2");
+  fireEvent.change(box, { target: { value: "someone@gmail.com" } });
+  expect(screen.getByRole("alert")).toHaveTextContent("email address");
+  fireEvent.change(box, { target: { value: "aB3dEf9h" } });
+  expect(screen.queryByRole("alert")).toBeNull();
+});

@@ -73,6 +73,8 @@ const TEXT = {
     hf1: "FYERS login page shows an error: the Redirect URL in your FYERS app must match exactly, including the last /.",
     hf2: "Can't find the Secret ID? Open your app on the FYERS API dashboard. The Secret ID is shown beside the App ID.",
     hf3: "FYERS logins end at 6:30 AM every day. Tap Reconnect FYERS each morning.",
+    badStep2: (b) => `That's the App Name or Redirect URL you copied in Step 2, not your key. Go back to the ${b} site, find your new app and copy its ${b === "FYERS" ? "App ID" : "API Key"}, then paste it here.`,
+    badEmail: "That looks like an email address. Paste the key from your app on the broker's API site instead.",
     secretLabel: "Secret",
   },
   hi: {
@@ -126,6 +128,8 @@ const TEXT = {
     hf1: "FYERS लॉगिन पेज पर त्रुटि: आपके FYERS ऐप का Redirect URL बिल्कुल वैसा ही होना चाहिए, आख़िरी / समेत।",
     hf2: "Secret ID नहीं मिल रही? FYERS API डैशबोर्ड पर अपना ऐप खोलें। Secret ID, App ID के पास दिखती है।",
     hf3: "FYERS लॉगिन हर दिन सुबह 6:30 बजे ख़त्म होता है। हर सुबह FYERS दोबारा जोड़ें पर टैप करें।",
+    badStep2: (b) => `यह चरण 2 में कॉपी किया गया App Name या Redirect URL है, आपकी key नहीं। ${b} की साइट पर जाएँ, अपना नया ऐप खोलें और उसकी ${b === "FYERS" ? "App ID" : "API Key"} कॉपी करके यहाँ पेस्ट करें।`,
+    badEmail: "यह ईमेल पता लगता है। इसकी जगह ब्रोकर की API साइट पर अपने ऐप की key पेस्ट करें।",
     secretLabel: "Secret",
   },
   kn: {
@@ -179,6 +183,8 @@ const TEXT = {
     hf1: "FYERS ಲಾಗಿನ್ ಪುಟದಲ್ಲಿ ದೋಷ: ನಿಮ್ಮ FYERS ಆ್ಯಪ್‌ನ Redirect URL ಕೊನೆಯ / ಸಹಿತ ನಿಖರವಾಗಿ ಹೊಂದಿಕೆಯಾಗಬೇಕು.",
     hf2: "Secret ID ಸಿಗುತ್ತಿಲ್ಲವೇ? FYERS API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಆ್ಯಪ್ ತೆರೆಯಿರಿ. Secret ID, App ID ಪಕ್ಕದಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
     hf3: "FYERS ಲಾಗಿನ್ ಪ್ರತಿದಿನ ಬೆಳಿಗ್ಗೆ 6:30 ಕ್ಕೆ ಮುಗಿಯುತ್ತದೆ. ಪ್ರತಿ ಬೆಳಿಗ್ಗೆ FYERS ಮರುಸಂಪರ್ಕಿಸಿ ಟ್ಯಾಪ್ ಮಾಡಿ.",
+    badStep2: (b) => `ಇದು ಹಂತ 2 ರಲ್ಲಿ ನಕಲಿಸಿದ App Name ಅಥವಾ Redirect URL, ನಿಮ್ಮ key ಅಲ್ಲ. ${b} ಸೈಟ್‌ಗೆ ಹೋಗಿ, ನಿಮ್ಮ ಹೊಸ ಆ್ಯಪ್ ತೆರೆಯಿರಿ ಮತ್ತು ಅದರ ${b === "FYERS" ? "App ID" : "API Key"} ನಕಲಿಸಿ ಇಲ್ಲಿ ಅಂಟಿಸಿ.`,
+    badEmail: "ಇದು ಇಮೇಲ್ ವಿಳಾಸದಂತೆ ಕಾಣುತ್ತದೆ. ಬದಲಿಗೆ ಬ್ರೋಕರ್‌ನ API ಸೈಟ್‌ನಲ್ಲಿರುವ ನಿಮ್ಮ ಆ್ಯಪ್‌ನ key ಅಂಟಿಸಿ.",
     secretLabel: "Secret",
   },
 };
@@ -273,6 +279,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // Why a key can't be right, or "" if it looks fine. Angel One's Secret Key is a long UUID; its API Key is short.
 export function keyProblem(brokerId: string, key: string): string {
   if (!key) return "empty";
+  // Most rejected pastes were PaperRally's own App Name or Redirect URL, still on the clipboard from Step 2.
+  if (/paperrally|^https?:|^www\./i.test(key)) return "step2";
+  if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(key)) return "email";
   if (brokerId === "angel" && UUID_RE.test(key)) return "secret";
   if (brokerId === "fyers" && /^[A-Za-z]{2}\d{4,6}$/.test(key)) return "clientid";
   if (!/^[A-Za-z0-9_-]+$/.test(key)) return "chars";
@@ -331,7 +340,9 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
     onConnect({ key: k, secret: sec });
   };
   const badMsg = { empty: t.badEmpty, secret: t.badSecret, short: t.badShort, chars: t.badChars, clientid: t.badClientId,
-    suffix: t.badSuffix, secret_short: t.badSecretShort, swapped: t.badSwapped }[bad] || t.bad;
+    suffix: t.badSuffix, secret_short: t.badSecretShort, swapped: t.badSwapped, step2: t.badStep2(broker?.name || ""),
+    email: t.badEmail }[bad] || t.bad;
+  const liveProblem = broker ? keyProblem(broker.id, cleanKey(key)) : "";
   const isF = broker?.id === "fyers";
   if (!broker) {
     return (
@@ -409,7 +420,10 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
           <label htmlFor="brokerSecret">{isF ? t.secretLabelF : t.secretLabel}</label>
           <input id="brokerSecret" type="password" autoComplete="off" spellCheck={false} value={secret} onChange={(e) => { setSecret(e.target.value); setBad(""); }} />
         </>)}
-        {(() => { const h = !bad && liveKeyHint(broker.id, cleanKey(key), keyProblem(broker.id, cleanKey(key)), lang); return h ? <div className={`keyHint ${h.kind}`} role="status">{h.kind === "ok" ? "✓ " : ""}{h.text}</div> : null; })()}
+        {!bad && (liveProblem === "step2" || liveProblem === "email") && (
+          <div className="authError" role="alert">{liveProblem === "step2" ? t.badStep2(name) : t.badEmail}</div>
+        )}
+        {(() => { const h = !bad && liveProblem !== "step2" && liveProblem !== "email" && liveKeyHint(broker.id, cleanKey(key), keyProblem(broker.id, cleanKey(key)), lang); return h ? <div className={`keyHint ${h.kind}`} role="status">{h.kind === "ok" ? "✓ " : ""}{h.text}</div> : null; })()}
         {cleaned && !bad && <div className="dim angelNote">{t.cleaned}</div>}
         {broker.id === "angel" && (bad === "secret" || bad === "short" || bad === "chars") && <AngelKeyGuide lang={lang} />}
         {(bad || error) && <div className="authError" role="alert">{bad ? badMsg : error}</div>}
