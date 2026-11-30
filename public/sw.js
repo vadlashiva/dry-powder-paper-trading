@@ -1,7 +1,7 @@
 /* PaperRally service worker: makes the app installable, loads instantly on repeat
    visits and shows notifications. Market data and Supabase calls always go to the
    network — they are never cached. */
-const VERSION = "pr-v3"; // bumping this clears copies saved by older versions
+const VERSION = "pr-v4"; // bumping this clears copies saved by older versions
 const SHELL = ["/", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png", "/favicon.png"];
 
 self.addEventListener("install", (event) => {
@@ -21,6 +21,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // prices, Supabase, fonts: straight to the network
+  if (url.pathname.startsWith("/videos/")) return; // videos stream with range requests: never cached here
 
   // Pages: network first so a new deploy shows up immediately; cached copy when offline.
   if (req.mode === "navigate") {
