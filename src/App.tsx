@@ -6753,8 +6753,6 @@ const CSS = `
 .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tabActive { color: var(--text); font-weight: 600; border-bottom: 2px solid var(--accent); }
 .tabActive:hover { color: var(--text); border-bottom-color: var(--accent); }
-.logoutBtn, .btn.logoutBtn { color: #fff !important; background: #D93838 !important; border-color: #D93838 !important; }
-.logoutBtn:hover, .btn.logoutBtn:hover { background: #B82828 !important; border-color: #B82828 !important; }
 
 .tradeGrid { display: grid; grid-template-columns: 1fr 260px; gap: 20px; }
 .chartCard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; transition: box-shadow 0.2s ease, border-color 0.2s ease; }
@@ -6881,6 +6879,8 @@ const CSS = `
 .firstTradeSteps { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 13px; color: var(--text); }
 .firstTradeSteps li::marker { color: var(--text-dim); font-weight: 700; }
 .firstTradeBtn { padding: 8px 14px; font-size: 13px; }
+.logoutBtn, .btn.logoutBtn { color: #fff !important; background: #D93838 !important; border-color: #D93838 !important; }
+.logoutBtn:hover, .btn.logoutBtn:hover { background: #B82828 !important; border-color: #B82828 !important; }
 .buyGlow { animation: buyGlow 1.4s ease-in-out infinite; }
 @keyframes buyGlow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bull) 70%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--bull) 0%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .buyGlow { animation: none; outline: 2px solid var(--bull); outline-offset: 2px; } }
