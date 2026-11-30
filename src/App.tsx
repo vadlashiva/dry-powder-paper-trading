@@ -6438,6 +6438,7 @@ function BrokerGate({ children }) {
         brand={brand}
         onYes={() => { pick("angel"); setPhase("setup"); }}
         onOther={() => { pick(""); setPhase("setup"); }}
+        onFyers={() => { pick("fyers"); setPhase("setup"); }}
         onBack={() => { track("preview_view", { from: "question" }); setPhase("preview"); }}
         onPractice={startPractice}
       />
