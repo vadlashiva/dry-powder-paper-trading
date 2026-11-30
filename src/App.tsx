@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import { createClient } from "@supabase/supabase-js";
 import { lotSizeFrom, positionMultiplier, isShortPos, shortMarginPerLot, fetchPortfolioVersionWith, savePortfolioVersionedWith, MIS, CF, productOf, isIntraday, stockCashNeeded, stockPositionValue, stockSaleCash, squareOffDue, intradayClosed, MIS_STOCK_MARGIN } from "./positionMath";
 import {TrendingUp, TrendingDown, RotateCcw, X, Flame, Activity, LogOut, Lock, User as UserIcon, Bell, Trash2, Maximize2, Download, Newspaper, Crosshair, Sparkles,Eye, EyeOff, LineChart, Layers, Play, GraduationCap, Phone,
-  List, BarChart3, Ellipsis, BookOpen, Briefcase, ListOrdered, Mail, KeyRound, Hourglass, MessageSquare, Trophy, Share2, Smartphone, Compass, NotebookPen,
+  List, BarChart3, Ellipsis, BookOpen, PlayCircle, Briefcase, ListOrdered, Mail, KeyRound, Hourglass, MessageSquare, Trophy, Share2, Smartphone, Compass, NotebookPen,
   ArrowLeft, FlaskConical,
 } from "lucide-react";
 import { StrategyPanel } from "./strategies";
@@ -2544,6 +2544,9 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const stratNudgeKey = `pr_strat_nudge_${userId}`;
   const [stratSeen, setStratSeen] = useState(() => loadSetting(stratSeenKey, false));
   const [stratNudge, setStratNudge] = useState(false);
+  // Learn tab: always highlighted; a "VIDEOS" pill until the user opens it once.
+  const learnSeenKey = `pr_learn_seen_${userId}`;
+  const [learnSeen, setLearnSeen] = useState(() => loadSetting(learnSeenKey, false));
   const [stratView, setStratView] = useState("builder");
   const [chargesOn, setChargesOn] = useState(() => loadSetting(chargesKey, false));
   const chargesOnRef = useRef(chargesOn);
@@ -3462,6 +3465,11 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     return () => cancelAnimationFrame(id);
   }, [tab]);
   useEffect(() => {
+    if (tab !== "learn") return;
+    track("learn_open", { first: !learnSeen });
+    if (!learnSeen) { setLearnSeen(true); saveSetting(learnSeenKey, true); }
+  }, [tab]);
+  useEffect(() => {
     if (tab !== "strategies") return;
     track("strategies_open", { pro: !!isPro, first: !stratSeen });
     setStratNudge(false);
@@ -4239,6 +4247,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
 
   const TAB_DEFS = [
     ["trade", "Chart & Trade"],
+    ["learn", L.learnTab],
     ["indicators", `Indicators${activeIndicatorCount ? ` (${activeIndicatorCount})` : ""}`],
     ["chain", "Options Chain"],
     ["positions", "Positions"],
@@ -4250,7 +4259,6 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     ["perf", "Performance"],
     ["leaderboard", "Leaderboard"],
     ...(practiceMode ? [] : [["replay", "Replay"]]),
-    ["learn", L.learnTab],
   ];
   // "Why did you take this trade?" sits in the order box, or below the chart once the phone order screen has closed.
   const renderTagPrompt = () => {
@@ -4425,6 +4433,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
             <li>{L.firstTrade.step2}</li>
             <li>{L.firstTrade.step3}</li>
           </ol>
+          <button className="btn firstTradeWatch" onClick={() => { track("learn_from_first_trade"); goTab("learn"); }}><PlayCircle size={14} /> {L.firstTrade.watch}</button>
         </div>
       )}
       {practiceMode && liveMarketStatus.isOpen && (
@@ -4581,7 +4590,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
 
           <div className="tabs" role="tablist" aria-label="Terminal sections">
             {TAB_DEFS.map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} className={`tab ${tab === id ? "tabActive" : ""} tab-${id}`} onClick={() => setTab(id)}>{label}{id === "strategies" && !stratSeen && <span className="newPill">NEW</span>}</button>
+              <button key={id} role="tab" aria-selected={tab === id} className={`tab ${tab === id ? "tabActive" : ""} tab-${id}${id === "learn" ? " tabLearn" : ""}`} onClick={() => setTab(id)}>{id === "learn" && <PlayCircle size={14} className="tabLearnIcon" />}{label}{id === "strategies" && !stratSeen && <span className="newPill">NEW</span>}{id === "learn" && !learnSeen && <span className="newPill learnPill">VIDEOS</span>}</button>
             ))}
           </div>
           {isMobile && ["chain", "alerts", "news"].includes(tab) && (
@@ -5607,6 +5616,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
             </div>
             <div className="sheetGrid">
               {[
+                ["learn", L.learnTab, BookOpen],
                 ["indicators", "Indicators", Layers],
                 ["chain", "Options chain", BarChart3],
                 ["strategies", "Strategies", Layers],
@@ -5616,10 +5626,9 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                 ["perf", "Performance", TrendingUp],
                 ["leaderboard", "Leaderboard", Trophy],
                 ...(practiceMode ? [] : [["replay", "Replay", Play]]),
-                ["learn", L.learnTab, BookOpen],
               ].map(([id, label, Icon]) => (
-                <button key={id} className={`sheetItem ${tab === id ? "sheetItemActive" : ""}`} onClick={() => goTab(id)}>
-                  <Icon size={18} /><span>{label}</span>{id === "strategies" && !stratSeen && <span className="newPill">NEW</span>}
+                <button key={id} className={`sheetItem ${tab === id ? "sheetItemActive" : ""}${id === "learn" ? " sheetItemLearn" : ""}`} onClick={() => goTab(id)}>
+                  <Icon size={18} /><span>{label}</span>{id === "strategies" && !stratSeen && <span className="newPill">NEW</span>}{id === "learn" && !learnSeen && <span className="newPill learnPill">VIDEOS</span>}
                 </button>
               ))}
             </div>
@@ -6753,6 +6762,14 @@ const CSS = `
 .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tabActive { color: var(--text); font-weight: 600; border-bottom: 2px solid var(--accent); }
 .tabActive:hover { color: var(--text); border-bottom-color: var(--accent); }
+.tabLearn { display: inline-flex; align-items: center; gap: 6px; color: #F5B83D; font-weight: 600; background: rgba(245, 184, 61, 0.12); box-shadow: inset 0 0 0 1px rgba(245, 184, 61, 0.45); border-radius: 8px; }
+.tabLearn:hover { color: #FFD27A; background: rgba(245, 184, 61, 0.2); }
+.tabLearn.tabActive { color: #FFD27A; border-bottom-color: #F5B83D; }
+.tabLearnIcon { flex: none; }
+.learnPill { background: linear-gradient(135deg, #F5B83D 0%, #FF7A45 100%); color: #1a1205; }
+.sheetItemLearn { color: #F5B83D; box-shadow: inset 0 0 0 1px rgba(245, 184, 61, 0.45); }
+.firstTradeWatch { margin-top: 12px; padding: 8px 14px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; color: #1a1205; background: #F5B83D; border: none; font-weight: 600; }
+.firstTradeWatch:hover { background: #FFD27A; }
 
 .tradeGrid { display: grid; grid-template-columns: 1fr 260px; gap: 20px; }
 .chartCard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; transition: box-shadow 0.2s ease, border-color 0.2s ease; }
