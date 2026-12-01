@@ -27,7 +27,7 @@ const TEXT = {
     signupNote: "No SmartAPI login yet? Click Sign Up on that site and register free with your Angel One client ID.",
     openFirst: "Open the API site first. Next unlocks after that.", already: "I'm already logged in there",
     gotKey: "I've copied my API Key",
-    noKeyT: "No key yet?", noKey: "Your API Key appears on the API site only after you create the app (Steps 1 to 3). Open the site, create the app, then come back. This page remembers your step.",
+    noKeyT: "No key yet?", noKey: "Your API Key appears on the API site only after you create the app (Steps 1 and 2). Open the site, create the app, then come back. This page remembers your step.",
     restart: "Start again from Step 1", explore: "Explore the preview meanwhile",
     qTitle: "Do you have an Angel One account?",
     qSub: "PaperRally uses your own free Angel One connection for live market prices. Your money and holdings are never touched.",
@@ -40,7 +40,7 @@ const TEXT = {
     reconnectSub: (b) => `${b} logins end each day. Log in again to continue practising.`,
     reconnect: (b) => `Reconnect ${b}`, changeKey: "Change broker or key",
     intro: "Your own free broker API opens PaperRally. It takes about 3 minutes, once.",
-    step: (n) => `Step ${n} of 4`, next: "Next", back: "Back", copy: "Copy", copied: "Copied",
+    step: (n) => `Step ${n} of 3`, next: "Next", back: "Back", copy: "Copy", copied: "Copied",
     s1t: "Open your broker's API site", s1: (b) => `Open the ${b} API site in a new tab and log in with your ${b} account. Keep this page open.`, s1b: (b) => `Open ${b} API site`,
     s2t: "Create your app", s2: "Click My Profile, then + ADD APP, and enter these details:",
     app: "App Name", redirect: "Redirect URL", ip: "Primary Static IP", ipFind: "Find my IP", ipBusy: "Finding…",
@@ -48,7 +48,7 @@ const TEXT = {
     s3t: "Copy your key", s3: "Click Add. In My Smart API & Apps, click the eye icon beside your API Key and copy it. Don't copy any Secret Key.",
     s4t: (b) => `Paste your key and connect ${b}`, label: "SmartAPI key", connect: (b) => `Connect ${b}`,
     bad: "That doesn't look right. Copy it again from your broker's site.",
-    badEmpty: "Paste your key first.", badSecret: "That looks like the Secret Key. Go back to your app on the broker's site and copy the API Key instead (the short one).", badShort: "That key is too short. Click the eye icon beside API Key and copy the whole key.", badChars: "That has extra text in it. Copy only the key itself, nothing else.", cleaned: "We removed extra spaces or text from what you pasted.", show: "Show", hide: "Hide",
+    badEmpty: "Paste your key first.", badSecret: "That looks like the Secret Key. Go back to your app on the broker's site and copy the API Key instead (the short one).", badShort: "That key is too short. Click the eye icon beside API Key and copy the whole key.", badChars: "That has extra text in it. Copy only the key itself, nothing else.", cleaned: "We removed extra spaces or text from what you pasted.", show: "Show", hide: "Hide", paste: "Paste",
     note: (b) => `Your keys stay on this device. Enter your PIN or OTP only on ${b}'s own page. PaperRally can't place real orders, and all trades here use virtual money.`,
     helpT: "Having trouble?", h1: "Login page shows an error: check the Redirect URL matches exactly, including the last /.", h2: "Stuck on Connecting: your key may be wrong. Choose Use a different key.", h3: "Prices missing: wait about 15 seconds the first time.",
     choose: "Choose your broker",
@@ -65,7 +65,7 @@ const TEXT = {
     s2fPerm: "If it asks for permissions, tick only the data ones (quotes and history). PaperRally never needs order permission.",
     gotKeyF: "I've copied my App ID and Secret ID",
     secretLabelF: "Secret ID",
-    noKeyF: "Your App ID appears on the FYERS API dashboard only after you create the app (Steps 1 to 3). Open the dashboard, create the app, then come back. This page remembers your step.",
+    noKeyF: "Your App ID appears on the FYERS API dashboard only after you create the app (Steps 1 and 2). Open the dashboard, create the app, then come back. This page remembers your step.",
     badClientId: "That's your FYERS client ID, used for logging in. Paste the App ID from the API dashboard instead (it ends in -100).",
     badSuffix: "A FYERS App ID ends in -100 (or -200 for a trading app). Copy the whole App ID from the API dashboard.",
     badSecretShort: "Paste the Secret ID too. It's shown next to the App ID on the API dashboard.",
@@ -82,7 +82,7 @@ const TEXT = {
     signupNote: "SmartAPI लॉगिन नहीं है? उस साइट पर Sign Up पर क्लिक करें और अपने Angel One क्लाइंट ID से मुफ़्त रजिस्टर करें।",
     openFirst: "पहले API साइट खोलें। उसके बाद आगे बटन खुलेगा।", already: "मैं वहाँ पहले से लॉगिन हूँ",
     gotKey: "मैंने अपनी API Key कॉपी कर ली",
-    noKeyT: "अभी key नहीं है?", noKey: "आपकी API Key ऐप बनाने के बाद ही API साइट पर दिखती है (चरण 1 से 3)। साइट खोलें, ऐप बनाएँ, फिर यहाँ लौटें। यह पेज आपका चरण याद रखता है।",
+    noKeyT: "अभी key नहीं है?", noKey: "आपकी API Key ऐप बनाने के बाद ही API साइट पर दिखती है (चरण 1 और 2)। साइट खोलें, ऐप बनाएँ, फिर यहाँ लौटें। यह पेज आपका चरण याद रखता है।",
     restart: "चरण 1 से फिर शुरू करें", explore: "तब तक प्रीव्यू देखें",
     qTitle: "क्या आपका Angel One खाता है?",
     qSub: "PaperRally लाइव मार्केट कीमतों के लिए आपके अपने मुफ़्त Angel One कनेक्शन का उपयोग करता है। आपके पैसे और होल्डिंग्स को कभी छुआ नहीं जाता।",
@@ -95,7 +95,7 @@ const TEXT = {
     reconnectSub: (b) => `${b} लॉगिन हर दिन समाप्त होता है। अभ्यास जारी रखने के लिए फिर से लॉगिन करें।`,
     reconnect: (b) => `${b} फिर से जोड़ें`, changeKey: "ब्रोकर या key बदलें",
     intro: "आपके अपने मुफ़्त ब्रोकर API से PaperRally खुलता है। इसमें एक बार लगभग 3 मिनट लगते हैं।",
-    step: (n) => `चरण ${n} / 4`, next: "आगे", back: "पीछे", copy: "कॉपी", copied: "कॉपी हो गया",
+    step: (n) => `चरण ${n} / 3`, next: "आगे", back: "पीछे", copy: "कॉपी", copied: "कॉपी हो गया",
     s1t: "अपने ब्रोकर की API साइट खोलें", s1: (b) => `${b} की API साइट नए टैब में खोलें और अपने ${b} खाते से लॉगिन करें। यह पेज खुला रखें।`, s1b: (b) => `${b} API साइट खोलें`,
     s2t: "अपना ऐप बनाएँ", s2: "My Profile पर क्लिक करें, फिर + ADD APP पर, और ये विवरण भरें:",
     app: "App Name", redirect: "Redirect URL", ip: "Primary Static IP", ipFind: "मेरा IP खोजें", ipBusy: "खोज रहे हैं…",
@@ -103,7 +103,7 @@ const TEXT = {
     s3t: "अपनी key कॉपी करें", s3: "Add पर क्लिक करें। My Smart API & Apps में API Key के पास आँख के चिह्न पर क्लिक करके उसे कॉपी करें। Secret Key कॉपी न करें।",
     s4t: (b) => `अपनी key पेस्ट करके ${b} जोड़ें`, label: "SmartAPI key", connect: (b) => `${b} जोड़ें`,
     bad: "यह सही नहीं लगता। अपने ब्रोकर की साइट से फिर से कॉपी करें।",
-    badEmpty: "पहले अपनी key पेस्ट करें।", badSecret: "यह Secret Key लगती है। ब्रोकर की साइट पर अपने ऐप में जाएँ और API Key (छोटी वाली) कॉपी करें।", badShort: "यह key बहुत छोटी है। API Key के पास आँख के चिह्न पर क्लिक करें और पूरी key कॉपी करें।", badChars: "इसमें अतिरिक्त टेक्स्ट है। केवल key ही कॉपी करें।", cleaned: "आपने जो पेस्ट किया उसमें से अतिरिक्त स्पेस या टेक्स्ट हटा दिया गया।", show: "दिखाएँ", hide: "छिपाएँ",
+    badEmpty: "पहले अपनी key पेस्ट करें।", badSecret: "यह Secret Key लगती है। ब्रोकर की साइट पर अपने ऐप में जाएँ और API Key (छोटी वाली) कॉपी करें।", badShort: "यह key बहुत छोटी है। API Key के पास आँख के चिह्न पर क्लिक करें और पूरी key कॉपी करें।", badChars: "इसमें अतिरिक्त टेक्स्ट है। केवल key ही कॉपी करें।", cleaned: "आपने जो पेस्ट किया उसमें से अतिरिक्त स्पेस या टेक्स्ट हटा दिया गया।", show: "दिखाएँ", hide: "छिपाएँ", paste: "पेस्ट करें",
     note: (b) => `आपकी keys इसी डिवाइस पर रहती हैं। अपना PIN या OTP केवल ${b} के पेज पर डालें। PaperRally असली ऑर्डर नहीं दे सकता, यहाँ सभी ट्रेड वर्चुअल पैसे से होते हैं।`,
     helpT: "कोई समस्या?", h1: "लॉगिन पेज पर त्रुटि: जाँचें कि Redirect URL अंतिम / सहित बिल्कुल वही है।", h2: "Connecting पर अटका है: key गलत हो सकती है। दूसरी key उपयोग करें चुनें।", h3: "कीमतें नहीं दिख रहीं: पहली बार लगभग 15 सेकंड प्रतीक्षा करें।",
     choose: "अपना ब्रोकर चुनें",
@@ -120,7 +120,7 @@ const TEXT = {
     s2fPerm: "अगर अनुमतियाँ (permissions) पूछे, तो केवल डेटा वाली (quotes और history) चुनें। PaperRally को ऑर्डर की अनुमति कभी नहीं चाहिए।",
     gotKeyF: "मैंने App ID और Secret ID कॉपी कर लिए",
     secretLabelF: "Secret ID",
-    noKeyF: "आपकी App ID, FYERS API डैशबोर्ड पर ऐप बनाने के बाद ही दिखती है (चरण 1 से 3)। डैशबोर्ड खोलें, ऐप बनाएँ, फिर वापस आएँ। यह पेज आपका चरण याद रखता है।",
+    noKeyF: "आपकी App ID, FYERS API डैशबोर्ड पर ऐप बनाने के बाद ही दिखती है (चरण 1 और 2)। डैशबोर्ड खोलें, ऐप बनाएँ, फिर वापस आएँ। यह पेज आपका चरण याद रखता है।",
     badClientId: "यह आपकी FYERS क्लाइंट ID है, जो लॉगिन के लिए है। इसकी जगह API डैशबोर्ड से App ID पेस्ट करें (जो -100 पर ख़त्म होती है)।",
     badSuffix: "FYERS App ID -100 पर ख़त्म होती है (ट्रेडिंग ऐप के लिए -200)। API डैशबोर्ड से पूरी App ID कॉपी करें।",
     badSecretShort: "Secret ID भी पेस्ट करें। यह API डैशबोर्ड पर App ID के पास दिखती है।",
@@ -137,7 +137,7 @@ const TEXT = {
     signupNote: "SmartAPI ಲಾಗಿನ್ ಇಲ್ಲವೇ? ಆ ಸೈಟ್‌ನಲ್ಲಿ Sign Up ಕ್ಲಿಕ್ ಮಾಡಿ, ನಿಮ್ಮ Angel One ಕ್ಲೈಂಟ್ ID ಯಿಂದ ಉಚಿತವಾಗಿ ನೋಂದಾಯಿಸಿ.",
     openFirst: "ಮೊದಲು API ಸೈಟ್ ತೆರೆಯಿರಿ. ನಂತರ ಮುಂದೆ ಬಟನ್ ತೆರೆಯುತ್ತದೆ.", already: "ನಾನು ಅಲ್ಲಿ ಈಗಾಗಲೇ ಲಾಗಿನ್ ಆಗಿದ್ದೇನೆ",
     gotKey: "ನನ್ನ API Key ನಕಲಿಸಿದ್ದೇನೆ",
-    noKeyT: "ಇನ್ನೂ key ಇಲ್ಲವೇ?", noKey: "ಆ್ಯಪ್ ರಚಿಸಿದ ನಂತರವೇ API Key ಸೈಟ್‌ನಲ್ಲಿ ಕಾಣುತ್ತದೆ (ಹಂತ 1 ರಿಂದ 3). ಸೈಟ್ ತೆರೆಯಿರಿ, ಆ್ಯಪ್ ರಚಿಸಿ, ನಂತರ ಇಲ್ಲಿಗೆ ಬನ್ನಿ. ಈ ಪುಟ ನಿಮ್ಮ ಹಂತವನ್ನು ನೆನಪಿಡುತ್ತದೆ.",
+    noKeyT: "ಇನ್ನೂ key ಇಲ್ಲವೇ?", noKey: "ಆ್ಯಪ್ ರಚಿಸಿದ ನಂತರವೇ API Key ಸೈಟ್‌ನಲ್ಲಿ ಕಾಣುತ್ತದೆ (ಹಂತ 1 ಮತ್ತು 2). ಸೈಟ್ ತೆರೆಯಿರಿ, ಆ್ಯಪ್ ರಚಿಸಿ, ನಂತರ ಇಲ್ಲಿಗೆ ಬನ್ನಿ. ಈ ಪುಟ ನಿಮ್ಮ ಹಂತವನ್ನು ನೆನಪಿಡುತ್ತದೆ.",
     restart: "ಹಂತ 1 ರಿಂದ ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ", explore: "ಅಲ್ಲಿಯವರೆಗೆ ಪ್ರಿವ್ಯೂ ನೋಡಿ",
     qTitle: "ನಿಮ್ಮ ಬಳಿ Angel One ಖಾತೆ ಇದೆಯೇ?",
     qSub: "ಲೈವ್ ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳಿಗಾಗಿ PaperRally ನಿಮ್ಮದೇ ಉಚಿತ Angel One ಸಂಪರ್ಕವನ್ನು ಬಳಸುತ್ತದೆ. ನಿಮ್ಮ ಹಣ ಮತ್ತು ಹೋಲ್ಡಿಂಗ್ಸ್ ಅನ್ನು ಎಂದಿಗೂ ಮುಟ್ಟುವುದಿಲ್ಲ.",
@@ -150,7 +150,7 @@ const TEXT = {
     reconnectSub: (b) => `${b} ಲಾಗಿನ್ ಪ್ರತಿದಿನ ಮುಗಿಯುತ್ತದೆ. ಅಭ್ಯಾಸ ಮುಂದುವರಿಸಲು ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ.`,
     reconnect: (b) => `${b} ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ`, changeKey: "ಬ್ರೋಕರ್ ಅಥವಾ key ಬದಲಿಸಿ",
     intro: "ನಿಮ್ಮದೇ ಉಚಿತ ಬ್ರೋಕರ್ API ಯಿಂದ PaperRally ತೆರೆಯುತ್ತದೆ. ಒಮ್ಮೆ ಸುಮಾರು 3 ನಿಮಿಷ ಬೇಕು.",
-    step: (n) => `ಹಂತ ${n} / 4`, next: "ಮುಂದೆ", back: "ಹಿಂದೆ", copy: "ನಕಲಿಸಿ", copied: "ನಕಲಾಗಿದೆ",
+    step: (n) => `ಹಂತ ${n} / 3`, next: "ಮುಂದೆ", back: "ಹಿಂದೆ", copy: "ನಕಲಿಸಿ", copied: "ನಕಲಾಗಿದೆ",
     s1t: "ನಿಮ್ಮ ಬ್ರೋಕರ್ API ಸೈಟ್ ತೆರೆಯಿರಿ", s1: (b) => `${b} API ಸೈಟ್ ಅನ್ನು ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆದು ನಿಮ್ಮ ${b} ಖಾತೆಯಿಂದ ಲಾಗಿನ್ ಮಾಡಿ. ಈ ಪುಟವನ್ನು ತೆರೆದಿಡಿ.`, s1b: (b) => `${b} API ಸೈಟ್ ತೆರೆಯಿರಿ`,
     s2t: "ನಿಮ್ಮ ಆ್ಯಪ್ ರಚಿಸಿ", s2: "My Profile, ನಂತರ + ADD APP ಕ್ಲಿಕ್ ಮಾಡಿ, ಈ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ:",
     app: "App Name", redirect: "Redirect URL", ip: "Primary Static IP", ipFind: "ನನ್ನ IP ಹುಡುಕಿ", ipBusy: "ಹುಡುಕುತ್ತಿದೆ…",
@@ -158,7 +158,7 @@ const TEXT = {
     s3t: "ನಿಮ್ಮ key ನಕಲಿಸಿ", s3: "Add ಕ್ಲಿಕ್ ಮಾಡಿ. My Smart API & Apps ನಲ್ಲಿ API Key ಪಕ್ಕದ ಕಣ್ಣಿನ ಚಿಹ್ನೆ ಕ್ಲಿಕ್ ಮಾಡಿ ನಕಲಿಸಿ. Secret Key ನಕಲಿಸಬೇಡಿ.",
     s4t: (b) => `ನಿಮ್ಮ key ಅಂಟಿಸಿ ${b} ಸಂಪರ್ಕಿಸಿ`, label: "SmartAPI key", connect: (b) => `${b} ಸಂಪರ್ಕಿಸಿ`,
     bad: "ಇದು ಸರಿಯಾಗಿ ಕಾಣುತ್ತಿಲ್ಲ. ನಿಮ್ಮ ಬ್ರೋಕರ್ ಸೈಟ್‌ನಿಂದ ಮತ್ತೆ ನಕಲಿಸಿ.",
-    badEmpty: "ಮೊದಲು ನಿಮ್ಮ key ಅಂಟಿಸಿ.", badSecret: "ಇದು Secret Key ತರಹ ಕಾಣುತ್ತದೆ. ಬ್ರೋಕರ್ ಸೈಟ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಆ್ಯಪ್‌ಗೆ ಹೋಗಿ API Key (ಚಿಕ್ಕದು) ನಕಲಿಸಿ.", badShort: "ಈ key ತುಂಬಾ ಚಿಕ್ಕದಾಗಿದೆ. API Key ಪಕ್ಕದ ಕಣ್ಣಿನ ಚಿಹ್ನೆ ಕ್ಲಿಕ್ ಮಾಡಿ ಪೂರ್ತಿ key ನಕಲಿಸಿ.", badChars: "ಇದರಲ್ಲಿ ಹೆಚ್ಚುವರಿ ಪಠ್ಯ ಇದೆ. key ಮಾತ್ರ ನಕಲಿಸಿ.", cleaned: "ನೀವು ಅಂಟಿಸಿದ್ದರಿಂದ ಹೆಚ್ಚುವರಿ ಸ್ಪೇಸ್ ಅಥವಾ ಪಠ್ಯ ತೆಗೆದುಹಾಕಲಾಗಿದೆ.", show: "ತೋರಿಸಿ", hide: "ಮರೆಮಾಡಿ",
+    badEmpty: "ಮೊದಲು ನಿಮ್ಮ key ಅಂಟಿಸಿ.", badSecret: "ಇದು Secret Key ತರಹ ಕಾಣುತ್ತದೆ. ಬ್ರೋಕರ್ ಸೈಟ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಆ್ಯಪ್‌ಗೆ ಹೋಗಿ API Key (ಚಿಕ್ಕದು) ನಕಲಿಸಿ.", badShort: "ಈ key ತುಂಬಾ ಚಿಕ್ಕದಾಗಿದೆ. API Key ಪಕ್ಕದ ಕಣ್ಣಿನ ಚಿಹ್ನೆ ಕ್ಲಿಕ್ ಮಾಡಿ ಪೂರ್ತಿ key ನಕಲಿಸಿ.", badChars: "ಇದರಲ್ಲಿ ಹೆಚ್ಚುವರಿ ಪಠ್ಯ ಇದೆ. key ಮಾತ್ರ ನಕಲಿಸಿ.", cleaned: "ನೀವು ಅಂಟಿಸಿದ್ದರಿಂದ ಹೆಚ್ಚುವರಿ ಸ್ಪೇಸ್ ಅಥವಾ ಪಠ್ಯ ತೆಗೆದುಹಾಕಲಾಗಿದೆ.", show: "ತೋರಿಸಿ", hide: "ಮರೆಮಾಡಿ", paste: "ಅಂಟಿಸಿ",
     note: (b) => `ನಿಮ್ಮ keys ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತವೆ. ನಿಮ್ಮ PIN ಅಥವಾ OTP ಅನ್ನು ${b} ಪುಟದಲ್ಲಿ ಮಾತ್ರ ನಮೂದಿಸಿ. PaperRally ನಿಜವಾದ ಆರ್ಡರ್ ಮಾಡಲಾಗದು, ಇಲ್ಲಿನ ಎಲ್ಲ ವಹಿವಾಟುಗಳು ವರ್ಚುವಲ್ ಹಣದಿಂದ.`,
     helpT: "ಸಮಸ್ಯೆ ಇದೆಯೇ?", h1: "ಲಾಗಿನ್ ಪುಟದಲ್ಲಿ ದೋಷ: Redirect URL ಕೊನೆಯ / ಸಹಿತ ಸರಿಯಾಗಿದೆಯೇ ಪರಿಶೀಲಿಸಿ.", h2: "Connecting ನಲ್ಲಿ ನಿಂತಿದೆ: key ತಪ್ಪಿರಬಹುದು. ಬೇರೆ key ಬಳಸಿ ಆಯ್ಕೆಮಾಡಿ.", h3: "ಬೆಲೆಗಳು ಕಾಣುತ್ತಿಲ್ಲ: ಮೊದಲ ಬಾರಿ ಸುಮಾರು 15 ಸೆಕೆಂಡು ಕಾಯಿರಿ.",
     choose: "ನಿಮ್ಮ ಬ್ರೋಕರ್ ಆಯ್ಕೆಮಾಡಿ",
@@ -175,7 +175,7 @@ const TEXT = {
     s2fPerm: "ಅನುಮತಿಗಳನ್ನು (permissions) ಕೇಳಿದರೆ, ಡೇಟಾ ಸಂಬಂಧಿತವನ್ನು (quotes ಮತ್ತು history) ಮಾತ್ರ ಆಯ್ಕೆ ಮಾಡಿ. PaperRally ಗೆ ಆರ್ಡರ್ ಅನುಮತಿ ಎಂದಿಗೂ ಬೇಕಿಲ್ಲ.",
     gotKeyF: "ನಾನು App ID ಮತ್ತು Secret ID ನಕಲಿಸಿದ್ದೇನೆ",
     secretLabelF: "Secret ID",
-    noKeyF: "ನಿಮ್ಮ App ID, FYERS API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಆ್ಯಪ್ ರಚಿಸಿದ ನಂತರವೇ ಕಾಣುತ್ತದೆ (ಹಂತ 1 ರಿಂದ 3). ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ, ಆ್ಯಪ್ ರಚಿಸಿ, ನಂತರ ಹಿಂತಿರುಗಿ. ಈ ಪುಟ ನಿಮ್ಮ ಹಂತವನ್ನು ನೆನಪಿಡುತ್ತದೆ.",
+    noKeyF: "ನಿಮ್ಮ App ID, FYERS API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಆ್ಯಪ್ ರಚಿಸಿದ ನಂತರವೇ ಕಾಣುತ್ತದೆ (ಹಂತ 1 ಮತ್ತು 2). ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ, ಆ್ಯಪ್ ರಚಿಸಿ, ನಂತರ ಹಿಂತಿರುಗಿ. ಈ ಪುಟ ನಿಮ್ಮ ಹಂತವನ್ನು ನೆನಪಿಡುತ್ತದೆ.",
     badClientId: "ಇದು ಲಾಗಿನ್‌ಗೆ ಬಳಸುವ ನಿಮ್ಮ FYERS ಕ್ಲೈಂಟ್ ID. ಬದಲಿಗೆ API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಿಂದ App ID ಅಂಟಿಸಿ (ಅದು -100 ರಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ).",
     badSuffix: "FYERS App ID -100 ರಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ (ಟ್ರೇಡಿಂಗ್ ಆ್ಯಪ್‌ಗೆ -200). API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಿಂದ ಪೂರ್ಣ App ID ನಕಲಿಸಿ.",
     badSecretShort: "Secret ID ಕೂಡ ಅಂಟಿಸಿ. ಅದು API ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ App ID ಪಕ್ಕದಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
@@ -273,7 +273,15 @@ export function cleanKey(raw: string): string {
   let v = (raw || "").replace(/[\u200B-\u200D\u2060\uFEFF\u00A0]/g, " ").trim();
   v = v.replace(/^(smart\s*api\s*)?(api\s*)?key\s*[:=-]\s*/i, "");
   v = v.replace(/^["'`]+|["'`]+$/g, "");
-  return v.replace(/\s+/g, "");
+  // A paste with words around the key ("API Key abcd1234 (copy)", or a whole row from the broker's page):
+  // keep the single word that looks like a key. If there's no single clear key, keep everything as before.
+  const words = v.split(/\s+/).map((w) => w.replace(/^[("'`[]+|[)"'`\].,;:]+$/g, "")).filter(Boolean);
+  if (words.length > 1) {
+    const keys = words.filter((w) => /^[A-Za-z0-9_-]{6,}$/.test(w) && /\d/.test(w) && !/^https?:|paperrally/i.test(w));
+    if (keys.length === 1) return keys[0];
+  }
+  // A full stop or bracket picked up from the end of a sentence is never part of a key.
+  return v.replace(/\s+/g, "").replace(/^[([]+|[)\].,;:]+$/g, "");
 }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Why a key can't be right, or "" if it looks fine. Angel One's Secret Key is a long UUID; its API Key is short.
@@ -293,9 +301,9 @@ export function keyProblem(brokerId: string, key: string): string {
 export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnect, onReconnect, onForget, onPreview, brand }) {
   const { lang, t, langs } = useSetupLang();
   const stepKey = `pr_setup_step_${broker?.id || ""}`;
-  const [step, setStepRaw] = useState(() => { try { return Math.min(4, Math.max(1, +localStorage.getItem(stepKey) || 1)); } catch { return 1; } });
+  const [step, setStepRaw] = useState(() => { try { return Math.min(3, Math.max(1, +localStorage.getItem(stepKey) || 1)); } catch { return 1; } });
   const setStep = (n) => { setStepRaw(n); try { localStorage.setItem(stepKey, String(n)); } catch { /* storage unavailable */ } };
-  useEffect(() => { try { setStepRaw(Math.min(4, Math.max(1, +localStorage.getItem(stepKey) || 1))); } catch { setStepRaw(1); } }, [broker?.id]);
+  useEffect(() => { try { setStepRaw(Math.min(3, Math.max(1, +localStorage.getItem(stepKey) || 1))); } catch { setStepRaw(1); } }, [broker?.id]);
   const siteKey = `pr_setup_site_${broker?.id || ""}`;
   const [siteOpened, setSiteOpenedRaw] = useState(() => { try { return !!localStorage.getItem(siteKey); } catch { return false; } });
   const markSite = () => { setSiteOpenedRaw(true); try { localStorage.setItem(siteKey, "1"); } catch { /* storage unavailable */ } };
@@ -322,6 +330,19 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
       setIpState("idle");
       track("setup_ip_found", { broker: broker.id });
     } catch { setIpState("failed"); track("setup_ip_failed", { broker: broker.id }); }
+  };
+  // Angel One asks for a static IP in Step 2: fetch it as soon as the step opens, so there's nothing to click.
+  useEffect(() => {
+    if (broker?.id === "angel" && step === 2 && !hasKey && !ip && ipState === "idle") findIp();
+  }, [step, broker?.id, hasKey]);
+  // One-tap paste on phones, where long-press paste is fiddly. Hidden where the browser can't read the clipboard.
+  const canPaste = typeof navigator !== "undefined" && !!navigator.clipboard?.readText;
+  const pasteKey = async () => {
+    try {
+      const raw = await navigator.clipboard.readText();
+      const v = cleanKey(raw);
+      if (v) { setKey(v); setBad(""); setCleaned(v !== raw); track("setup_paste_button", { broker: broker.id }); }
+    } catch { /* permission refused: the person can still long-press and paste */ }
   };
   const submit = (e) => {
     e.preventDefault();
@@ -379,7 +400,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
       {brand}{langs}
       <h1>{t.title}</h1>
       <div className="authSub">{t.intro}</div>
-      <div className="setupProgress" role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step}><span style={{ width: `${step * 25}%` }} /></div>
+      <div className="setupProgress" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step}><span style={{ width: `${Math.round((step * 100) / 3)}%` }} /></div>
       <div className="dim setupStepNo">{t.step(step)}</div>
       {SETUP_VIDEOS[lang] && broker.id === "angel" && (
         <a className="btn btnGhost setupVideo" href={SETUP_VIDEOS[lang]} target="_blank" rel="noopener noreferrer" onClick={() => track("setup_video_open", { lang, step })}>{t.video}</a>
@@ -387,9 +408,9 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
       <StepShot broker={broker.id} step={step} />
       {step === 1 && (<>
         <h2>{t.s1t}</h2><p>{isF ? t.s1f : t.s1(name)}</p>
-        <a className="btn btnGhost setupOpen" href={broker.site} target="_blank" rel="noopener noreferrer" onClick={() => { markSite(); track("setup_api_site_opened", { broker: broker.id }); }}>{t.s1b(name)}</a>
+        <a className="btn btnGhost setupOpen" href={broker.site} target="_blank" rel="noopener noreferrer" onClick={() => { markSite(); track("setup_api_site_opened", { broker: broker.id }); setStep(2); }}>{t.s1b(name)}</a>
         {broker.id === "angel" && <div className="dim angelNote">{t.signupNote}</div>}
-        {!siteOpened && <button type="button" className="setupLink" onClick={() => { markSite(); track("setup_already_logged_in", { broker: broker.id }); }}>{t.already}</button>}
+        {!siteOpened && <button type="button" className="setupLink" onClick={() => { markSite(); track("setup_already_logged_in", { broker: broker.id }); setStep(2); }}>{t.already}</button>}
       </>)}
       {step === 2 && (<>
         <h2>{t.s2t}</h2><p>{s2}</p>
@@ -406,14 +427,15 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
           <div className="dim angelNote">{ipState === "failed" ? t.ipFail : t.ipNote}</div>
         </>)}
       </>)}
-      {step === 3 && (<><h2>{t.s3t}</h2><p>{s3}</p>{broker.id === "angel" && <AngelKeyGuide lang={lang} />}</>)}
-      {step === 4 && (<>
-        <h2>{t.s4t(name)}</h2>
+      {step === 3 && (<>
+        <h2>{t.s3t}</h2><p>{s3}</p>
+        {broker.id === "angel" && !key.trim() && <AngelKeyGuide lang={lang} />}
         <label htmlFor="brokerKey">{broker.keyLabel}</label>
         <div className="setupKeyRow" style={{ display: "flex", gap: 8 }}>
           <input id="brokerKey" style={{ flex: 1 }} type={showKey ? "text" : "password"} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={key}
             onChange={(e) => { setKey(e.target.value); setBad(""); setCleaned(false); }}
             onPaste={(e) => { const v = cleanKey(e.clipboardData.getData("text")); if (v) { e.preventDefault(); setKey(v); setBad(""); setCleaned(v !== e.clipboardData.getData("text")); } }} />
+          {canPaste && <button type="button" className="btn btnGhost" onClick={pasteKey}>{t.paste}</button>}
           <button type="button" className="btn btnGhost" onClick={() => setShowKey(!showKey)}>{showKey ? t.hide : t.show}</button>
         </div>
         {broker.needsSecret && (<>
@@ -441,9 +463,8 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
       </>)}
       <div className="setupNav">
         {step > 1 && <button type="button" className="btn btnGhost" onClick={() => setStep(step - 1)}>{t.back}</button>}
-        {step < 4 && <button type="button" className="btn btnBull" disabled={step === 1 && !siteOpened} onClick={() => setStep(step + 1)}>{step === 3 ? (isF ? t.gotKeyF : t.gotKey) : t.next}</button>}
+        {step < 3 && <button type="button" className="btn btnBull" onClick={() => setStep(step + 1)}>{t.next}</button>}
       </div>
-      {step === 1 && !siteOpened && <div className="dim angelNote" style={{ textAlign: "right" }}>{t.openFirst}</div>}
       {onPreview && <button type="button" className="setupLink" onClick={() => { track("setup_to_preview", { broker: broker.id, step }); onPreview(); }}>{t.explore}</button>}
     </form>
   );
