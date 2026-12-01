@@ -9,33 +9,46 @@ const setup = (props = {}) => render(<BrokerSetup brokers={{ angel }} broker={an
 
 beforeEach(() => localStorage.clear());
 
-test("Next stays locked on step 1 until the API site is opened", () => {
+test("opening the API site moves straight on to step 2", () => {
   setup();
-  const next = screen.getByRole("button", { name: "Next" });
-  expect(next).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Next" })).not.toBeDisabled();
   fireEvent.click(screen.getByText("Open Angel One API site"));
-  expect(next).not.toBeDisabled();
+  expect(screen.getByText("Step 2 of 3")).toBeInTheDocument();
 });
 
-test("'Already logged in' also unlocks Next", () => {
+test("'Already logged in' also moves on to step 2", () => {
   setup();
   fireEvent.click(screen.getByText("I'm already logged in there"));
-  expect(screen.getByRole("button", { name: "Next" })).not.toBeDisabled();
+  expect(screen.getByText("Step 2 of 3")).toBeInTheDocument();
 });
 
 test("the step is remembered after leaving the page", () => {
   const { unmount } = setup();
   fireEvent.click(screen.getByText("Open Angel One API site"));
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
-  fireEvent.click(screen.getByRole("button", { name: "Next" }));
-  expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
+  expect(screen.getByText("Step 3 of 3")).toBeInTheDocument();
   unmount();
   setup();
-  expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
+  expect(screen.getByText("Step 3 of 3")).toBeInTheDocument();
 });
 
-test("step 4: Connect is disabled and help shows until a key is pasted", () => {
+test("someone saved on the old step 4 lands on the new key step", () => {
   localStorage.setItem("pr_setup_step_angel", "4");
+  setup();
+  expect(screen.getByText("Step 3 of 3")).toBeInTheDocument();
+  expect(screen.getByLabelText("SmartAPI key")).toBeInTheDocument();
+});
+
+test("a paste with words around the key keeps just the key", () => {
+  const { cleanKey } = require("./brokerSetup");
+  expect(cleanKey("API Key aB3dEf9h (copy)")).toBe("aB3dEf9h");
+  expect(cleanKey("aB3dEf9h.")).toBe("aB3dEf9h");
+  expect(cleanKey("paperrally.in aB3dEf9h")).toBe("aB3dEf9h");
+  expect(cleanKey(" XB12ABCD9Z-100 ")).toBe("XB12ABCD9Z-100");
+});
+
+test("step 3: Connect is disabled and help shows until a key is pasted", () => {
+  localStorage.setItem("pr_setup_step_angel", "3");
   localStorage.setItem("pr_setup_site_angel", "1");
   const onConnect = jest.fn();
   setup({ onConnect });
@@ -51,10 +64,10 @@ test("step 4: Connect is disabled and help shows until a key is pasted", () => {
 });
 
 test("'Start again' returns to step 1", () => {
-  localStorage.setItem("pr_setup_step_angel", "4");
+  localStorage.setItem("pr_setup_step_angel", "3");
   setup();
   fireEvent.click(screen.getByText("Start again from Step 1"));
-  expect(screen.getByText("Step 1 of 4")).toBeInTheDocument();
+  expect(screen.getByText("Step 1 of 3")).toBeInTheDocument();
 });
 
 test("the first question offers the practice market", () => {
@@ -75,16 +88,15 @@ test("FYERS steps are FYERS-specific", () => {
   setupF();
   expect(screen.getByText(/log in with your FYERS client ID, PIN/)).toBeInTheDocument();
   fireEvent.click(screen.getByText("Open FYERS API site"));
-  fireEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(screen.getByText(/non-trading app/)).toBeInTheDocument();
   expect(screen.getByText(/tick only the data ones/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(screen.getByText(/ends in -100/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "I've copied my App ID and Secret ID" })).toBeInTheDocument();
+  expect(screen.getByLabelText("App ID")).toBeInTheDocument();
 });
 
-test("FYERS step 4 catches a client ID, a missing -100 and swapped boxes", () => {
-  localStorage.setItem("pr_setup_step_fyers", "4");
+test("FYERS step 3 catches a client ID, a missing -100 and swapped boxes", () => {
+  localStorage.setItem("pr_setup_step_fyers", "3");
   localStorage.setItem("pr_setup_site_fyers", "1");
   const onConnect = jest.fn();
   setupF({ onConnect });
@@ -115,7 +127,7 @@ test("FYERS step 4 catches a client ID, a missing -100 and swapped boxes", () =>
 });
 
 test("FYERS help lists the FYERS problems", () => {
-  localStorage.setItem("pr_setup_step_fyers", "4");
+  localStorage.setItem("pr_setup_step_fyers", "3");
   setupF();
   expect(screen.getByText(/FYERS logins end at 6:30 AM/)).toBeInTheDocument();
 });
@@ -129,7 +141,7 @@ test("the first question has a FYERS button", () => {
 });
 
 test("pasting the Step 2 Redirect URL or App Name instead of the key explains what happened", () => {
-  localStorage.setItem("pr_setup_step_angel", "4");
+  localStorage.setItem("pr_setup_step_angel", "3");
   const onConnect = jest.fn();
   setup({ onConnect });
   const box = screen.getByLabelText("SmartAPI key");
