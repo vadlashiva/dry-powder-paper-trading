@@ -3395,12 +3395,22 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
 
   const practiceLastSession = () => startReplay(lastSessionISO);
   // No broker: "Start market" opens a fresh simulated session at once, at any hour.
-  const startPracticeMarket = () => {
+  const startPracticeMarket = (auto = false) => {
     startSimMarket();
     setMarketStatus(getMarketStatus());
-    track("sim_market_start");
+    track("sim_market_start", auto === true ? { auto: true } : {});
     showToast("Practice market open: simulated prices from 9:15 AM, moving in real time", "bull");
   };
+
+  // Half of practice users never pressed "Start market", so they never got to trade.
+  // Open the practice market by itself when the app loads (startSimMarket does nothing if a
+  // session is already running, so an ongoing session and its positions are untouched).
+  const autoPracticeOpenRef = useRef(false);
+  useEffect(() => {
+    if (autoPracticeOpenRef.current || !practiceMode || liveMarketStatus.isOpen) return;
+    autoPracticeOpenRef.current = true;
+    startPracticeMarket(true);
+  }, [practiceMode, liveMarketStatus.isOpen]);
 
   const setUpFirstTrade = () => {
     setSelected("RELIANCE.NS");
@@ -4219,6 +4229,12 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     setTourOpen(false);
     saveSetting(tourKey, true);
     track(completed ? "tour_complete" : "tour_skipped");
+    // Guided first trade: straight after the tour, set up "buy 10 Reliance" with the Buy button
+    // glowing, so a beginner's next tap is their first trade instead of wondering what to do.
+    if (!firstTradeDone && marketStatus.isOpen) {
+      setTimeout(() => { setUpFirstTrade(); if (isMobile) setMobilePane("main"); }, 300);
+      track("first_trade_guided", { after: completed ? "tour" : "skip" });
+    }
   };
   const tourSteps = [
     { title: "Pick a stock", text: isMobile ? "Tap Watchlist to see NSE & BSE prices. Tap any stock to open its chart." : "Your watchlist shows NSE & BSE prices. Click any stock to open its chart, or search all 5,000+ BSE companies.", target: () => document.querySelector(isMobile ? ".bottomNav .bottomNavItem" : ".watchlist") },
