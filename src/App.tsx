@@ -1336,7 +1336,7 @@ const WHATS_NEW = [
   { icon: Play, title: "Trade any time — even after hours", desc: "Market closed? Jump into the last trading session from its 9:15 AM open and trade it as if it's live. Evenings and weekends count too.", tag: "Practise now" },
   { icon: Maximize2, title: "Pop-out trading window", desc: "A big full-day chart in its own window, with shares and options — calls, puts, any expiry and strike — traded right next to it.", tag: "Shares + options" },
   { icon: Activity, title: "All 5,000+ BSE stocks", desc: "Tap BSE to browse every active BSE company, largest first, and add any of them to your watchlist in one tap.", tag: "5,123 stocks" },
-  { icon: Sparkles, title: "Every feature free for 7 days", desc: "Options chain, indicators, alerts, the pop-out window — all unlocked from day one, with no upgrade prompts in your first week.", tag: "No card needed" },
+  { icon: Sparkles, title: "Every feature free for 7 days", desc: "Options chain, indicators, alerts, the pop-out window — all unlocked from day one. Want to keep going? Go Pro any time, without losing your free days.", tag: "No card needed" },
 ];
 
 const WHO_FOR = [
@@ -4357,9 +4357,9 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
             {isPaidPro && <span className="proBadge">PRO</span>}
             {inTrial && <span className="proBadge proBadgeTrial" title="Every feature is free during your first week">ALL FREE · {trialDaysLeft}D LEFT</span>}
           </button>
-          {/* No upgrade prompts during the free first week — only once it's over. */}
-          {!isPaidPro && !inTrial && (
-            <button className="upgradeBtn" onClick={() => setUpgradeModalOpen(true)}><Sparkles size={13} /> Upgrade to Pro</button>
+          {/* Upgrade is available from day 1. During the free week, paying adds 30 days after the free week ends. */}
+          {!isPaidPro && (
+            <button className="upgradeBtn" onClick={() => { track("upgrade_open", { inTrial: !!inTrial }); setUpgradeModalOpen(true); }}><Sparkles size={13} /> {inTrial ? "Go Pro" : "Upgrade to Pro"}</button>
           )}
           {!install.standalone && (install.canInstall || install.platform !== "desktop") && <button className="resetBtn installBtn hlBtn" onClick={doInstall} title="Install PaperRally as an app"><Smartphone size={14} /> Install app</button>}
           <a className="resetBtn feedbackBtn hlBtn" href={feedbackHref} title="Tell us what to improve"><MessageSquare size={14} /> Feedback</a>
@@ -5506,6 +5506,9 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
         <div className="modalOverlay" onClick={() => !checkoutBusy && setUpgradeModalOpen(false)}>
           <div className="modal upgradeModal" role="dialog" aria-modal="true" aria-label="Upgrade to Pro" onClick={(e) => e.stopPropagation()}>
             <h3><Sparkles size={17} className="proBadgeIcon" /> Upgrade to Pro</h3>
+            {inTrial && (
+              <p className="upgradeTrialNote">You still have <b>{trialDaysLeft} free day{trialDaysLeft === 1 ? "" : "s"}</b>. Pay now and you won't lose them: your 30 days of Pro start after your free week ends.</p>
+            )}
             <p>Everything in Free, plus:</p>
             <ul className="upgradeList">
               <li>Limit &amp; stop-loss orders</li>
@@ -5520,7 +5523,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
               <button className="btn btnGhost" onClick={() => setUpgradeModalOpen(false)} disabled={checkoutBusy}>Not now</button>
               <button className="btn btnMarigold" onClick={handleUpgrade} disabled={checkoutBusy}>{checkoutBusy ? "Opening…" : "Pay ₹99 via Razorpay"}</button>
             </div>
-            <p className="dim upgradeFinePrint">Opens Razorpay in a new tab. Pro unlocks after payment is confirmed — this may take a little while, not instant. You'll need to pay again each month to keep Pro active.</p>
+            <p className="dim upgradeFinePrint">Opens Razorpay in a new tab. Pro switches on automatically once Razorpay confirms your payment, usually within a minute. You'll need to pay again each month to keep Pro active.</p>
           </div>
         </div>
       )}
@@ -7178,6 +7181,7 @@ const CSS = `
 .upgradeList li { font-size: 13px; padding-left: 20px; position: relative; color: var(--text); }
 .upgradeList li::before { content: "✓"; position: absolute; left: 0; color: var(--bull); font-weight: 700; }
 .upgradeFinePrint { margin-top: 14px !important; font-size: 11px !important; text-align: center; }
+.upgradeTrialNote { font-size: 13px; line-height: 1.45; padding: 10px 12px; margin: 0 0 12px; border-radius: 10px; background: color-mix(in srgb, var(--bull) 12%, transparent); border: 1px solid color-mix(in srgb, var(--bull) 35%, transparent); }
 .ticketModal { width: 380px; }
 .ticketHead { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
 .ticketHead h3 { margin: 4px 0 2px; font-size: 20px; }
