@@ -2229,6 +2229,8 @@ function AuthGate({ themeIdx, cycleTheme, initialMode, onBack }) {
           {googleBusy ? "Redirecting…" : "Continue with Google"}
         </button>
         <div className="authGoogleNote">Recommended — Google keeps your account safe and you can never get locked out.</div>
+        {/* Temporary: Google's sign-in page still shows our old name until Google approves the new branding. Remove once it shows "PaperRally". */}
+        <div className="authOldNameNote">Google may show our old name <b>“winbannu”</b> on its sign-in screen. That's us — PaperRally was earlier called Winbannu, and Google is updating the name.</div>
 
         <div className="authDivider"><span>or</span></div>
 
@@ -6671,6 +6673,7 @@ const CSS = `
 .authError { color: var(--bear); font-size: 12px; margin-bottom: 12px; }
 .authSubmit { width: 100%; margin-top: 4px; }
 .authNote { color: var(--text-dim); font-size: 11px; margin-top: 18px; text-align: center; line-height: 1.5; }
+.authOldNameNote { font-size: 11px; line-height: 1.45; text-align: center; color: var(--text-dim); margin: 6px 0 2px; padding: 7px 10px; border-radius: 8px; border: 1px dashed color-mix(in srgb, var(--text-dim) 45%, transparent); }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--surface); flex-wrap: wrap; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 8px; font-family: 'Instrument Sans', sans-serif; font-weight: 700; letter-spacing: -0.2px; font-size: 16px; }
