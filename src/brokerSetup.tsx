@@ -271,19 +271,38 @@ function PracticeBox({ t, onPractice }) {
 // Clean what people paste: hidden characters, spaces, quotes and labels like "API Key:".
 export function cleanKey(raw: string): string {
   let v = (raw || "").replace(/[\u200B-\u200D\u2060\uFEFF\u00A0]/g, " ").trim();
-  v = v.replace(/^(smart\s*api\s*)?(api\s*)?key\s*[:=-]\s*/i, "");
+  v = v.replace(/^(smart\s*api\s*)?(api\s*)?(key|app\s*id|secret(\s*(id|key))?|api\s*secret)\s*[:=-]\s*/i, "");
   v = v.replace(/^["'`]+|["'`]+$/g, "");
   // A paste with words around the key ("API Key abcd1234 (copy)", or a whole row from the broker's page):
   // keep the single word that looks like a key. If there's no single clear key, keep everything as before.
+  const looksLikeKey = (w) => /^[A-Za-z0-9_-]{6,}$/.test(w) && /\d/.test(w) && !/^https?:|paperrally/i.test(w);
   const words = v.split(/\s+/).map((w) => w.replace(/^[("'`[]+|[)"'`\].,;:]+$/g, "")).filter(Boolean);
   if (words.length > 1) {
-    const keys = words.filter((w) => /^[A-Za-z0-9_-]{6,}$/.test(w) && /\d/.test(w) && !/^https?:|paperrally/i.test(w));
+    const keys = words.filter(looksLikeKey);
     if (keys.length === 1) return keys[0];
+  }
+  // One "word" glued to labels or symbols, like "key:abcd1234|copy" or "\u2022abcd1234\u2022": keep the one part that looks like a key.
+  if (/[^A-Za-z0-9_\s-]/.test(v) && !/^https?:|paperrally|@/i.test(v)) {
+    const parts = v.split(/[^A-Za-z0-9_-]+/).filter(looksLikeKey);
+    if (parts.length === 1) return parts[0];
   }
   // A full stop or bracket picked up from the end of a sentence is never part of a key.
   return v.replace(/\s+/g, "").replace(/^[([]+|[)\].,;:]+$/g, "");
 }
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// FYERS shows the App ID and Secret ID side by side, and people often copy both at once.
+// If one paste holds an App ID (ending -100 or -200) and exactly one other key-like part, split them.
+export function splitFyersPair(raw: string): { appId: string; secret: string } | null {
+  const parts = (raw || "").replace(/[​-‍⁠﻿ ]/g, " ")
+    .replace(/(app\s*id|secret(\s*id)?)\s*[:=]?/gi, " ")
+    .split(/[^A-Za-z0-9_-]+/).filter((w) => w.length >= 6);
+  const ids = parts.filter((w) => /-(100|200)$/.test(w));
+  const rest = parts.filter((w) => !/-(100|200)$/.test(w) && /^[A-Za-z0-9]{6,}$/.test(w));
+  if (ids.length === 1 && rest.length === 1) return { appId: ids[0], secret: rest[0] };
+  // Glued together with nothing between them: "XB12ABCD9Z-100K7QP2MZX1A".
+  const m = parts.length === 1 && parts[0].match(/^([A-Za-z0-9]{6,}-(?:100|200))([A-Za-z0-9]{6,})$/);
+  return m ? { appId: m[1], secret: m[2] } : null;
+}
+const UUID_RE =/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Why a key can't be right, or "" if it looks fine. Angel One's Secret Key is a long UUID; its API Key is short.
 export function keyProblem(brokerId: string, key: string): string {
   if (!key) return "empty";
@@ -298,7 +317,7 @@ export function keyProblem(brokerId: string, key: string): string {
   return "";
 }
 
-export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnect, onReconnect, onForget, onPreview, brand }) {
+export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnect, onReconnect, onForget, onPreview, brand, onPractice = undefined }) {
   const { lang, t, langs } = useSetupLang();
   const stepKey = `pr_setup_step_${broker?.id || ""}`;
   const [step, setStepRaw] = useState(() => { try { return Math.min(3, Math.max(1, +localStorage.getItem(stepKey) || 1)); } catch { return 1; } });
@@ -340,20 +359,33 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
   const pasteKey = async () => {
     try {
       const raw = await navigator.clipboard.readText();
+      if (takeFyersPair(raw)) return;
       const v = cleanKey(raw);
       if (v) { setKey(v); setBad(""); setCleaned(v !== raw); track("setup_paste_button", { broker: broker.id }); }
     } catch { /* permission refused: the person can still long-press and paste */ }
   };
+  // FYERS: a paste with both the App ID and the Secret ID fills both boxes.
+  const takeFyersPair = (raw) => {
+    if (broker?.id !== "fyers") return false;
+    const pair = splitFyersPair(raw);
+    if (!pair) return false;
+    setKey(pair.appId); setSecret(pair.secret); setBad(""); setCleaned(true);
+    track("setup_fyers_pair_split", { broker: broker.id });
+    return true;
+  };
   const submit = (e) => {
     e.preventDefault();
-    const k = cleanKey(key);
-    const sec = cleanKey(secret);
+    const pair = broker.id === "fyers" && !secret.trim() ? splitFyersPair(key) : null;
+    const k = pair ? pair.appId : cleanKey(key);
+    const sec = pair ? pair.secret : cleanKey(secret);
     if (k !== key || sec !== secret) { setKey(k); setSecret(sec); setCleaned(true); }
     const swapped = broker.id === "fyers" && /-(100|200)$/.test(sec) && !/-(100|200)$/.test(k);
     const problem = (swapped ? "swapped" : "") || keyProblem(broker.id, k)
       || (broker.needsSecret && sec.length < 6 ? "secret_short" : "");
     if (problem) {
-      track("setup_key_invalid", { broker: broker.id, reason: problem, len: k.length, cleaned: k !== key });
+      // For "chars", record which characters got in the way (as code points, never the key itself) so the cleaner can learn them.
+      const badChars = problem === "chars" ? [...new Set([...k].filter((c) => !/[A-Za-z0-9_-]/.test(c)))].slice(0, 6).map((c) => c.codePointAt(0).toString(16)) : undefined;
+      track("setup_key_invalid", { broker: broker.id, reason: problem, len: k.length, cleaned: k !== key, badChars });
       return setBad(problem);
     }
     track("setup_key_entered", { broker: broker.id, cleaned: k !== key });
@@ -376,6 +408,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
         </div>
         {error && <div className="authError" role="alert">{error}</div>}
         <div className="dim angelNote">{t.more}</div>
+        {onPractice && <PracticeBox t={t} onPractice={() => onPractice("setup_choose")} />}
       </div>
     );
   }
@@ -434,7 +467,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
         <div className="setupKeyRow" style={{ display: "flex", gap: 8 }}>
           <input id="brokerKey" style={{ flex: 1 }} type={showKey ? "text" : "password"} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={key}
             onChange={(e) => { setKey(e.target.value); setBad(""); setCleaned(false); }}
-            onPaste={(e) => { const v = cleanKey(e.clipboardData.getData("text")); if (v) { e.preventDefault(); setKey(v); setBad(""); setCleaned(v !== e.clipboardData.getData("text")); } }} />
+            onPaste={(e) => { if (takeFyersPair(e.clipboardData.getData("text"))) { e.preventDefault(); return; } const v = cleanKey(e.clipboardData.getData("text")); if (v) { e.preventDefault(); setKey(v); setBad(""); setCleaned(v !== e.clipboardData.getData("text")); } }} />
           {canPaste && <button type="button" className="btn btnGhost" onClick={pasteKey}>{t.paste}</button>}
           <button type="button" className="btn btnGhost" onClick={() => setShowKey(!showKey)}>{showKey ? t.hide : t.show}</button>
         </div>
@@ -465,6 +498,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
         {step > 1 && <button type="button" className="btn btnGhost" onClick={() => setStep(step - 1)}>{t.back}</button>}
         {step < 3 && <button type="button" className="btn btnBull" onClick={() => setStep(step + 1)}>{t.next}</button>}
       </div>
+      {onPractice && <PracticeBox t={t} onPractice={() => onPractice(`setup_step${step}`)} />}
       {onPreview && <button type="button" className="setupLink" onClick={() => { track("setup_to_preview", { broker: broker.id, step }); onPreview(); }}>{t.explore}</button>}
     </form>
   );

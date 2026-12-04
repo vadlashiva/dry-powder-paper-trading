@@ -1,7 +1,7 @@
 // Unit tests for PaperRally's core calculations. Run with: npm test -- --watchAll=false
 import { STRATEGIES, buildLegs, payoffAt, summarizePayoff } from "./strategyMath";
 import { computeCharges } from "./extras";
-import { cleanKey, keyProblem } from "./brokerSetup";
+import { cleanKey, keyProblem, splitFyersPair } from "./brokerSetup";
 import { BASE, groupDays, runAll } from "./ruleTester";
 
 const near = (a, b, eps = 0.01) => expect(Math.abs(a - b)).toBeLessThan(eps);
@@ -59,6 +59,20 @@ describe("broker key cleaning", () => {
     expect(cleanKey("​Ab3d E9xQ")).toBe("Ab3dE9xQ");
     expect(cleanKey("'Ab3dE9xQ'")).toBe("Ab3dE9xQ");
     expect(cleanKey("KeyAb12cd")).toBe("KeyAb12cd"); // a key that merely starts with "Key" is kept
+  });
+  test("pulls the key out of labels and symbols glued to it", () => {
+    expect(cleanKey("key:Ab3dE9xQ|copy")).toBe("Ab3dE9xQ");
+    expect(cleanKey("•Ab3dE9xQ•")).toBe("Ab3dE9xQ");
+    expect(cleanKey("App ID: XB12ABCD9Z-100")).toBe("XB12ABCD9Z-100");
+    expect(cleanKey("3f2a9c1e-77b4-4d2e-9a10-5c8e2b7d1f00")).toBe("3f2a9c1e-77b4-4d2e-9a10-5c8e2b7d1f00");
+    expect(cleanKey("https://paperrally.in/")).toBe("https://paperrally.in/"); // left for the Step 2 message
+    expect(cleanKey("me@gmail.com")).toBe("me@gmail.com"); // left for the email message
+  });
+  test("splits a FYERS App ID and Secret ID copied together", () => {
+    expect(splitFyersPair("XB12ABCD9Z-100 K7QP2MZX1A")).toEqual({ appId: "XB12ABCD9Z-100", secret: "K7QP2MZX1A" });
+    expect(splitFyersPair("App ID: XB12ABCD9Z-100\tSecret ID: K7QP2MZX1A")).toEqual({ appId: "XB12ABCD9Z-100", secret: "K7QP2MZX1A" });
+    expect(splitFyersPair("XB12ABCD9Z-100K7QP2MZX1A")).toEqual({ appId: "XB12ABCD9Z-100", secret: "K7QP2MZX1A" });
+    expect(splitFyersPair("XB12ABCD9Z-100")).toBeNull();
   });
   test("explains what is wrong", () => {
     expect(keyProblem("angel", "")).toBe("empty");
