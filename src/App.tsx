@@ -1744,6 +1744,9 @@ function LandingPage({ themeIdx, onEnter: onEnterRaw }) {
   const showInstall = !install.standalone && (install.canInstall || isPhone || install.platform !== "desktop");
   const onEnter = (mode) => { track(mode === "register" ? "signup_start" : "login_start"); onEnterRaw(mode); };
   useEffect(() => { track("landing_view", { ref: !!new URLSearchParams(window.location.search).get("ref") }); }, []);
+  // Temporary: Google's sign-in screen still shows our old name until Google approves the new branding.
+  const [nameFlash, setNameFlash] = useState(() => { try { return localStorage.getItem("pr_name_flash_closed") !== "1"; } catch { return true; } });
+  const closeNameFlash = () => { setNameFlash(false); try { localStorage.setItem("pr_name_flash_closed", "1"); } catch {} };
   const [marketNow] = useState(() => getMarketStatus());
   const [lang, setLangState] = useState(() => loadLang());
   const setLang = (code) => { setLangState(code); saveLang(code); };
@@ -1777,6 +1780,12 @@ function LandingPage({ themeIdx, onEnter: onEnterRaw }) {
       <style>{CSS}</style>
 
       <LiveTicker />
+      {nameFlash && (
+        <div className="nameFlash" role="status">
+          <span>📢 <b>PaperRally</b> was earlier called <b>Winbannu</b>. If Google sign-in shows “winbannu”, that's us — the name is being updated.</span>
+          <button type="button" className="nameFlashClose" onClick={closeNameFlash} aria-label="Close message">×</button>
+        </div>
+      )}
       {installHelp && <InstallHelp platform={install.platform} onClose={() => setInstallHelp(false)} />}
 
       <header className="landingNav">
@@ -7303,6 +7312,9 @@ const CSS = `
 .landingNav { display: flex; align-items: center; justify-content: space-between; padding: 20px 40px; border-bottom: 1px solid rgba(255,255,255,0.14); flex-wrap: wrap; gap: 12px; position: relative; z-index: 1; }
 .landingNavActions { display: flex; align-items: center; gap: 10px; }
 .landingWrap .landingNav { z-index: 30; }
+.nameFlash { position: relative; z-index: 31; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 40px 8px 16px; font-size: 12.5px; line-height: 1.4; text-align: center; color: #1b1300; background: #ffd666; animation: nameFlashIn .5s ease-out; }
+.nameFlashClose { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: 0; font-size: 18px; line-height: 1; cursor: pointer; color: #1b1300; padding: 4px 6px; }
+@keyframes nameFlashIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 html { scroll-behavior: smooth; }
 #features, #how-it-works, #replay, #faq { scroll-margin-top: 20px; }
 .landingMenu { display: flex; align-items: center; gap: 26px; font-family: 'Instrument Sans', sans-serif; font-size: 15px; font-weight: 600; }
