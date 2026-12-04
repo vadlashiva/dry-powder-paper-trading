@@ -1110,33 +1110,22 @@ async function fetchSubscription(userId) {
   return data || { status: "free", current_period_end: null };
 }
 
-// ---- Razorpay Payment Link checkout (no backend required) --------------------
-// This app has no server, so it cannot securely create orders/subscriptions or
-// verify payment signatures (that requires RAZORPAY_KEY_SECRET, which must never
-// ship to the browser). Instead we send the user to a Payment Link you create
-// once in the Razorpay Dashboard (Payment Links > + New Payment Link).
-//
-// IMPORTANT — REPLACE THIS with your real Payment Link URL before shipping:
-const RAZORPAY_PAYMENT_LINK_URL = "https://rzp.io/rzp/PPCNezNF";
-
-// Because there's no backend/webhook here, Pro access cannot be unlocked
-// automatically the instant payment succeeds. After a user pays, check the
-// transaction in the Razorpay Dashboard, then manually set that user's row in
-// the Supabase `subscriptions` table (status = "active", current_period_end =
-// one month out). fetchSubscription() above will then pick it up on next poll.
-async function startProCheckout({ userEmail, onSuccess, onError }) {
+// ---- Razorpay checkout -------------------------------------------------------
+// Every payment goes through a personal Razorpay Payment Link made by the
+// create-payment-link Edge Function. It is tagged with the user's id, so the
+// razorpay-payment-webhook function can switch Pro on automatically.
+// There is deliberately NO fixed fallback link: an old shared link showed a
+// stale name and could already be paid, which looked unsafe to users.
+async function startProCheckout({ onSuccess, onError }) {
+  const win = window.open("", "_blank"); // open now, while we still have the click, so it isn't blocked
   try {
-    if (RAZORPAY_PAYMENT_LINK_URL.includes("REPLACE_ME")) {
-      throw new Error("Payment link not configured yet — set RAZORPAY_PAYMENT_LINK_URL");
-    }
-    const url = new URL(RAZORPAY_PAYMENT_LINK_URL);
-    // Razorpay Payment Links will prefill these query params if the link was
-    // created with "Collect additional information" > email enabled.
-    if (userEmail) url.searchParams.set("prefill[email]", userEmail);
-    window.open(url.toString(), "_blank", "noopener,noreferrer");
-    onSuccess(); // opened the link; see poller below for actual Pro activation
-  } catch (e) {
-    onError(e.message || "Could not open payment link");
+    const { data, error } = await supabase.functions.invoke("create-payment-link", { body: {} });
+    if (error || !data?.short_url) throw new Error("no link");
+    if (win) win.location.href = data.short_url; else window.open(data.short_url, "_blank", "noopener");
+    onSuccess(data.short_url);
+  } catch {
+    if (win) win.close();
+    onError("Couldn't start the payment. Please try again in a minute.");
   }
 }
 
@@ -2340,9 +2329,8 @@ function PhoneGate({ userId, userEmail, themeIdx, cycleTheme, onDone, onCancel }
   const handleUpgrade = () => {
     setCheckoutBusy(true);
     startProCheckout({
-      userEmail,
       onSuccess: () => setCheckoutBusy(false),
-      onError: () => setCheckoutBusy(false),
+      onError: (msg) => { setCheckoutBusy(false); setError(msg); },
     });
   };
 
@@ -3548,13 +3536,8 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const handleUpgrade = async () => {
     setCheckoutBusy(true);
     track("upgrade_click");
-    // Preferred path: a personal payment link from the create-payment-link Edge Function, which
-    // lets the razorpay-webhook function switch Pro on automatically. Falls back to the static link.
-    const win = window.open("", "_blank"); // open now, while we still have the click, so it isn't blocked
-    try {
-      const { data, error } = await supabase.functions.invoke("create-payment-link", { body: {} });
-      if (!error && data?.short_url) {
-        if (win) win.location.href = data.short_url; else window.open(data.short_url, "_blank", "noopener");
+    await startProCheckout({
+      onSuccess: () => {
         track("payment_link_opened", { auto: true });
         showToast("Complete the payment in the new tab — Pro switches on automatically once it's paid.", "bull");
         setUpgradeModalOpen(false);
@@ -3567,31 +3550,9 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
           const sub = await onRefreshSubscription();
           if (sub?.status === "active" || attempts >= 40) { clearInterval(poll); setCheckoutBusy(false); }
         }, 5000);
-        return;
-      }
-    } catch { /* function not deployed yet — use the static link below */ }
-    if (win) win.close();
-    track("payment_link_opened", { auto: false });
-    startProCheckout({
-      userEmail: contactEmail,
-      onSuccess: () => {
-        showToast("Complete the payment in the new tab — we'll show its status here.", "bull");
-        setUpgradeModalOpen(false);
-        const at = Date.now();
-        setPaymentPendingAt(at);
-        saveSetting(paymentKey, at);
-        // No webhook/backend here, so we just poll Supabase in case Pro was
-        // activated manually (or by a webhook you add later). This is best-effort,
-        // not instant — refresh the page after paying if it doesn't pick up.
-        let attempts = 0;
-        const poll = setInterval(async () => {
-          attempts++;
-          await onRefreshSubscription();
-          if (attempts >= 10) { clearInterval(poll); setCheckoutBusy(false); }
-        }, 3000);
-        setTimeout(() => { clearInterval(poll); setCheckoutBusy(false); }, 30000);
       },
       onError: (msg) => {
+        track("payment_link_failed");
         setCheckoutBusy(false);
         showToast(msg, "bear");
       },
