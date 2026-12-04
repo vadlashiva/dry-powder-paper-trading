@@ -6444,6 +6444,8 @@ function BrokerGate({ children }) {
   const brand = <div className="authBrand"><Flame size={22} className="brandIcon" /><span>PAPERRALLY</span></div>;
   const pick = (id) => { chooseBroker(id); setBroker(id ? BROKERS[id] : null); setHasKey(id ? BROKERS[id].api.hasCredentials() : false); setError(""); };
   // No broker account: open the app on the simulated practice market straight away.
+  // Offered on every screen of a first-time setup too, so nobody is stuck on the broker steps. It's left off the
+  // reconnect screen: switching a connected account to simulated prices would mix them with its real positions.
   const startPractice = (from) => { BROKERS.sim.api.saveCredentials(); pick("sim"); track("sim_start", { from }); verify(); };
   let body;
   if (phase === "preview" && !hasKey) {
@@ -6472,6 +6474,7 @@ function BrokerGate({ children }) {
         onForget={() => { broker.api.forgetCredentials(); pick(""); setHasKey(false); setPhase("question"); }}
         onPreview={hasKey ? undefined : () => { track("preview_view", { from: "setup" }); setPhase("preview"); }}
         brand={brand}
+        onPractice={hasKey ? undefined : startPractice}
       />
     );
   }
