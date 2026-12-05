@@ -3,6 +3,9 @@
 import * as angel from "./angel";
 import * as fyers from "./fyers";
 import * as upstox from "./upstox";
+import * as kotak from "./kotak";
+import * as icici from "./icici";
+import * as shoonya from "./shoonya";
 import * as sim from "./sim";
 import { read, write, isoDay } from "./brokerUtil";
 
@@ -10,6 +13,12 @@ export const BROKERS = {
   angel: { id: "angel", name: "Angel One", api: angel, site: "https://smartapi.angelone.in/", needsSecret: false, keyLabel: "SmartAPI key" },
   fyers: { id: "fyers", name: "FYERS", api: fyers, site: "https://fyers.in/web/api-dashboard/user-apps", needsSecret: true, keyLabel: "App ID" },
   upstox: { id: "upstox", name: "Upstox", api: upstox, site: "https://account.upstox.com/developer/apps", needsSecret: true, keyLabel: "API key" },
+  // These three go through PaperRally's broker-proxy (they don't accept calls straight from a web page).
+  // extra: more boxes on the key step. formLogin: no login page; the person types a TOTP and MPIN in PaperRally.
+  // rawKeys: keys may contain symbols, so they're only trimmed, not cleaned.
+  kotak: { id: "kotak", name: "Kotak Neo", api: kotak, site: "https://neo.kotaksecurities.com/", needsSecret: false, keyLabel: "Access token", extra: ["mobile", "ucc"], formLogin: true, rawKeys: true, noRedirect: true },
+  icici: { id: "icici", name: "ICICI Direct", api: icici, site: "https://api.icicidirect.com/apiuser/home", needsSecret: true, keyLabel: "API Key", rawKeys: true },
+  shoonya: { id: "shoonya", name: "Shoonya", api: shoonya, site: "https://trade.shoonya.com/", needsSecret: true, keyLabel: "Client ID", extra: ["uid"], rawKeys: true },
   // Simulated prices for practising without a broker account (see sim.js).
   sim: { id: "sim", name: "Practice market", api: sim, site: "", needsSecret: false, keyLabel: "", simulated: true },
 };

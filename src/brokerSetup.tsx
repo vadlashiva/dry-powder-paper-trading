@@ -31,7 +31,7 @@ const TEXT = {
     restart: "Start again from Step 1", explore: "Explore the preview meanwhile",
     qTitle: "Do you have an Angel One account?",
     qSub: "PaperRally uses your own free Angel One connection for live market prices. Your money and holdings are never touched.",
-    yes: "Yes, I have Angel One", no: "No, not yet", other: "I use FYERS or Upstox",
+    yes: "Yes, I have Angel One", no: "No, not yet", other: "I use another broker (FYERS, Upstox, Kotak Neo, ICICI Direct, Shoonya)",
     noTitle: "Open a free Angel One account",
     noSub: "Opening an Angel One account is free and done online. Keep your PAN, Aadhaar and bank details ready. Once your account is active, come back here to connect.",
     openAcc: "Open a free Angel One account", haveNow: "I have my account now", backPreview: "Back to the preview",
@@ -76,6 +76,21 @@ const TEXT = {
     badStep2: (b) => `That's the App Name or Redirect URL you copied in Step 2, not your key. Go back to the ${b} site, find your new app and copy its ${b === "FYERS" ? "App ID" : "API Key"}, then paste it here.`,
     badEmail: "That looks like an email address. Paste the key from your app on the broker's API site instead.",
     secretLabel: "Secret",
+    s1k: "Open Kotak Neo (the app or neo.kotaksecurities.com) in a new tab and log in. Keep this page open.",
+    s2k: "Go to More (or Invest), then Trade API, then API Dashboard. Click TOTP Registration and add Kotak to an authenticator app such as Google Authenticator. Then create an application under Your Applications. You can use this name:",
+    s3k: "Copy the Access token shown for your application. Enter it here with your registered mobile number and your client code (UCC, shown under Profile).",
+    s2i: "Log in with your ICICI Direct user ID, password and OTP. Click Register an App and enter these details. Leave the static IP blank:",
+    s3i: "Click Submit, then View Apps. Copy your app's API Key and Secret Key exactly as shown (they may contain symbols such as ~ or #).",
+    s1sh: "Open Shoonya web in a new tab and log in with your Shoonya user ID, password and authenticator code. Keep this page open.",
+    s2sh: "Open your profile and find the API key / OAuth app section. Create an app with these details:",
+    s3sh: "Copy the app's Client ID and Secret. Enter them here with your Shoonya user ID (the one you log in with).",
+    mobileLabel: "Registered mobile number", uccLabel: "Client code (UCC)", uidLabel: "Shoonya user ID", secretLabelI: "Secret Key",
+    totpLabel: "TOTP (6-digit code from your authenticator app)", mpinLabel: "MPIN (your 6-digit Kotak MPIN)",
+    badMobile: "Enter the 10-digit mobile number registered with Kotak.", badUcc: "Enter your Kotak client code (UCC). It's under Profile in Kotak Neo.",
+    badUid: "Enter your Shoonya user ID.", badTotp: "Enter the 6-digit code from your authenticator app.", badMpin: "Enter your MPIN.",
+    kotakNote: "Your TOTP and MPIN are sent only to Kotak, through PaperRally's secure relay, to start today's read-only session. They're never saved.",
+    kotakReconnectSub: "Kotak logins end each day. Enter today's TOTP and your MPIN to continue practising.",
+    connecting: "Connecting…",
   },
   hi: {
     practice: "अभी सिम्युलेटेड मार्केट में अभ्यास करें", practiceSub: "किसी ब्रोकर की ज़रूरत नहीं। कीमतें सिम्युलेटेड हैं, असली नहीं; लाइव कीमतों के लिए कभी भी अपना ब्रोकर जोड़ सकते हैं।",
@@ -86,7 +101,7 @@ const TEXT = {
     restart: "चरण 1 से फिर शुरू करें", explore: "तब तक प्रीव्यू देखें",
     qTitle: "क्या आपका Angel One खाता है?",
     qSub: "PaperRally लाइव मार्केट कीमतों के लिए आपके अपने मुफ़्त Angel One कनेक्शन का उपयोग करता है। आपके पैसे और होल्डिंग्स को कभी छुआ नहीं जाता।",
-    yes: "हाँ, मेरा Angel One खाता है", no: "नहीं, अभी नहीं", other: "मैं FYERS या Upstox उपयोग करता/करती हूँ",
+    yes: "हाँ, मेरा Angel One खाता है", no: "नहीं, अभी नहीं", other: "मैं दूसरा ब्रोकर उपयोग करता/करती हूँ (FYERS, Upstox, Kotak Neo, ICICI Direct, Shoonya)",
     noTitle: "मुफ़्त Angel One खाता खोलें",
     noSub: "Angel One खाता खोलना मुफ़्त है और ऑनलाइन होता है। अपना PAN, आधार और बैंक विवरण तैयार रखें। खाता चालू होने के बाद जोड़ने के लिए यहाँ वापस आएँ।",
     openAcc: "मुफ़्त Angel One खाता खोलें", haveNow: "अब मेरा खाता है", backPreview: "प्रीव्यू पर वापस जाएँ",
@@ -131,6 +146,21 @@ const TEXT = {
     badStep2: (b) => `यह चरण 2 में कॉपी किया गया App Name या Redirect URL है, आपकी key नहीं। ${b} की साइट पर जाएँ, अपना नया ऐप खोलें और उसकी ${b === "FYERS" ? "App ID" : "API Key"} कॉपी करके यहाँ पेस्ट करें।`,
     badEmail: "यह ईमेल पता लगता है। इसकी जगह ब्रोकर की API साइट पर अपने ऐप की key पेस्ट करें।",
     secretLabel: "Secret",
+    s1k: "नए टैब में Kotak Neo (ऐप या neo.kotaksecurities.com) खोलें और लॉग इन करें। यह पेज खुला रखें।",
+    s2k: "More (या Invest) में जाएँ, फिर Trade API, फिर API Dashboard। TOTP Registration पर क्लिक करें और Kotak को Google Authenticator जैसे ऑथेंटिकेटर ऐप में जोड़ें। फिर Your Applications में एक application बनाएँ। यह नाम इस्तेमाल कर सकते हैं:",
+    s3k: "अपनी application का Access token कॉपी करें। इसे यहाँ अपने रजिस्टर्ड मोबाइल नंबर और क्लाइंट कोड (UCC, Profile में दिखता है) के साथ डालें।",
+    s2i: "अपने ICICI Direct यूज़र ID, पासवर्ड और OTP से लॉग इन करें। Register an App पर क्लिक करें और ये विवरण भरें। Static IP खाली छोड़ें:",
+    s3i: "Submit पर क्लिक करें, फिर View Apps। अपनी ऐप का API Key और Secret Key बिल्कुल वैसे ही कॉपी करें जैसे दिखते हैं (इनमें ~ या # जैसे चिह्न हो सकते हैं)।",
+    s1sh: "नए टैब में Shoonya वेब खोलें और अपने Shoonya यूज़र ID, पासवर्ड और ऑथेंटिकेटर कोड से लॉग इन करें। यह पेज खुला रखें।",
+    s2sh: "अपनी प्रोफ़ाइल खोलें और API key / OAuth app वाला हिस्सा ढूँढें। इन विवरणों के साथ एक ऐप बनाएँ:",
+    s3sh: "ऐप का Client ID और Secret कॉपी करें। इन्हें यहाँ अपने Shoonya यूज़र ID (जिससे आप लॉग इन करते हैं) के साथ डालें।",
+    mobileLabel: "रजिस्टर्ड मोबाइल नंबर", uccLabel: "क्लाइंट कोड (UCC)", uidLabel: "Shoonya यूज़र ID", secretLabelI: "Secret Key",
+    totpLabel: "TOTP (ऑथेंटिकेटर ऐप का 6 अंकों का कोड)", mpinLabel: "MPIN (आपका 6 अंकों का Kotak MPIN)",
+    badMobile: "Kotak में रजिस्टर्ड 10 अंकों का मोबाइल नंबर डालें।", badUcc: "अपना Kotak क्लाइंट कोड (UCC) डालें। यह Kotak Neo में Profile के नीचे है।",
+    badUid: "अपना Shoonya यूज़र ID डालें।", badTotp: "ऑथेंटिकेटर ऐप का 6 अंकों का कोड डालें।", badMpin: "अपना MPIN डालें।",
+    kotakNote: "आपका TOTP और MPIN केवल Kotak को, PaperRally के सुरक्षित रिले से, आज का केवल-पढ़ने वाला सेशन शुरू करने के लिए भेजा जाता है। इन्हें कभी सेव नहीं किया जाता।",
+    kotakReconnectSub: "Kotak लॉगिन हर दिन खत्म होता है। अभ्यास जारी रखने के लिए आज का TOTP और अपना MPIN डालें।",
+    connecting: "जुड़ रहा है…",
   },
   kn: {
     practice: "ಈಗಲೇ ಸಿಮ್ಯುಲೇಟೆಡ್ ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಅಭ್ಯಾಸ ಮಾಡಿ", practiceSub: "ಬ್ರೋಕರ್ ಬೇಕಿಲ್ಲ. ಬೆಲೆಗಳು ಸಿಮ್ಯುಲೇಟೆಡ್, ನಿಜವಲ್ಲ; ಲೈವ್ ಬೆಲೆಗಳಿಗಾಗಿ ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಮ್ಮ ಬ್ರೋಕರ್ ಸಂಪರ್ಕಿಸಬಹುದು.",
@@ -141,7 +171,7 @@ const TEXT = {
     restart: "ಹಂತ 1 ರಿಂದ ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ", explore: "ಅಲ್ಲಿಯವರೆಗೆ ಪ್ರಿವ್ಯೂ ನೋಡಿ",
     qTitle: "ನಿಮ್ಮ ಬಳಿ Angel One ಖಾತೆ ಇದೆಯೇ?",
     qSub: "ಲೈವ್ ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳಿಗಾಗಿ PaperRally ನಿಮ್ಮದೇ ಉಚಿತ Angel One ಸಂಪರ್ಕವನ್ನು ಬಳಸುತ್ತದೆ. ನಿಮ್ಮ ಹಣ ಮತ್ತು ಹೋಲ್ಡಿಂಗ್ಸ್ ಅನ್ನು ಎಂದಿಗೂ ಮುಟ್ಟುವುದಿಲ್ಲ.",
-    yes: "ಹೌದು, ನನ್ನ ಬಳಿ Angel One ಇದೆ", no: "ಇಲ್ಲ, ಇನ್ನೂ ಇಲ್ಲ", other: "ನಾನು FYERS ಅಥವಾ Upstox ಬಳಸುತ್ತೇನೆ",
+    yes: "ಹೌದು, ನನ್ನ ಬಳಿ Angel One ಇದೆ", no: "ಇಲ್ಲ, ಇನ್ನೂ ಇಲ್ಲ", other: "ನಾನು ಬೇರೆ ಬ್ರೋಕರ್ ಬಳಸುತ್ತೇನೆ (FYERS, Upstox, Kotak Neo, ICICI Direct, Shoonya)",
     noTitle: "ಉಚಿತ Angel One ಖಾತೆ ತೆರೆಯಿರಿ",
     noSub: "Angel One ಖಾತೆ ತೆರೆಯುವುದು ಉಚಿತ ಮತ್ತು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಆಗುತ್ತದೆ. ನಿಮ್ಮ PAN, ಆಧಾರ್ ಮತ್ತು ಬ್ಯಾಂಕ್ ವಿವರಗಳನ್ನು ಸಿದ್ಧವಾಗಿಡಿ. ಖಾತೆ ಸಕ್ರಿಯವಾದ ನಂತರ ಸಂಪರ್ಕಿಸಲು ಇಲ್ಲಿಗೆ ಹಿಂತಿರುಗಿ.",
     openAcc: "ಉಚಿತ Angel One ಖಾತೆ ತೆರೆಯಿರಿ", haveNow: "ಈಗ ನನ್ನ ಖಾತೆ ಇದೆ", backPreview: "ಪ್ರಿವ್ಯೂಗೆ ಹಿಂತಿರುಗಿ",
@@ -186,6 +216,21 @@ const TEXT = {
     badStep2: (b) => `ಇದು ಹಂತ 2 ರಲ್ಲಿ ನಕಲಿಸಿದ App Name ಅಥವಾ Redirect URL, ನಿಮ್ಮ key ಅಲ್ಲ. ${b} ಸೈಟ್‌ಗೆ ಹೋಗಿ, ನಿಮ್ಮ ಹೊಸ ಆ್ಯಪ್ ತೆರೆಯಿರಿ ಮತ್ತು ಅದರ ${b === "FYERS" ? "App ID" : "API Key"} ನಕಲಿಸಿ ಇಲ್ಲಿ ಅಂಟಿಸಿ.`,
     badEmail: "ಇದು ಇಮೇಲ್ ವಿಳಾಸದಂತೆ ಕಾಣುತ್ತದೆ. ಬದಲಿಗೆ ಬ್ರೋಕರ್‌ನ API ಸೈಟ್‌ನಲ್ಲಿರುವ ನಿಮ್ಮ ಆ್ಯಪ್‌ನ key ಅಂಟಿಸಿ.",
     secretLabel: "Secret",
+    s1k: "ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ Kotak Neo (ಆ್ಯಪ್ ಅಥವಾ neo.kotaksecurities.com) ತೆರೆದು ಲಾಗಿನ್ ಮಾಡಿ. ಈ ಪುಟವನ್ನು ತೆರೆದಿಡಿ.",
+    s2k: "More (ಅಥವಾ Invest) ಗೆ ಹೋಗಿ, ನಂತರ Trade API, ನಂತರ API Dashboard. TOTP Registration ಕ್ಲಿಕ್ ಮಾಡಿ ಮತ್ತು Kotak ಅನ್ನು Google Authenticator ನಂತಹ ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್‌ಗೆ ಸೇರಿಸಿ. ನಂತರ Your Applications ನಲ್ಲಿ ಒಂದು application ರಚಿಸಿ. ಈ ಹೆಸರನ್ನು ಬಳಸಬಹುದು:",
+    s3k: "ನಿಮ್ಮ application ನ Access token ನಕಲಿಸಿ. ಅದನ್ನು ನಿಮ್ಮ ನೋಂದಾಯಿತ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಕ್ಲೈಂಟ್ ಕೋಡ್ (UCC, Profile ನಲ್ಲಿ ಕಾಣುತ್ತದೆ) ಜೊತೆಗೆ ಇಲ್ಲಿ ನಮೂದಿಸಿ.",
+    s2i: "ನಿಮ್ಮ ICICI Direct ಯೂಸರ್ ID, ಪಾಸ್‌ವರ್ಡ್ ಮತ್ತು OTP ಯಿಂದ ಲಾಗಿನ್ ಮಾಡಿ. Register an App ಕ್ಲಿಕ್ ಮಾಡಿ ಈ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ. Static IP ಖಾಲಿ ಬಿಡಿ:",
+    s3i: "Submit ಕ್ಲಿಕ್ ಮಾಡಿ, ನಂತರ View Apps. ನಿಮ್ಮ ಆ್ಯಪ್‌ನ API Key ಮತ್ತು Secret Key ಅನ್ನು ಕಾಣುವಂತೆಯೇ ನಕಲಿಸಿ (ಅವುಗಳಲ್ಲಿ ~ ಅಥವಾ # ನಂತಹ ಚಿಹ್ನೆಗಳು ಇರಬಹುದು).",
+    s1sh: "ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ Shoonya ವೆಬ್ ತೆರೆದು ನಿಮ್ಮ Shoonya ಯೂಸರ್ ID, ಪಾಸ್‌ವರ್ಡ್ ಮತ್ತು ಆಥೆಂಟಿಕೇಟರ್ ಕೋಡ್‌ನಿಂದ ಲಾಗಿನ್ ಮಾಡಿ. ಈ ಪುಟವನ್ನು ತೆರೆದಿಡಿ.",
+    s2sh: "ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ತೆರೆದು API key / OAuth app ವಿಭಾಗವನ್ನು ಹುಡುಕಿ. ಈ ವಿವರಗಳೊಂದಿಗೆ ಒಂದು ಆ್ಯಪ್ ರಚಿಸಿ:",
+    s3sh: "ಆ್ಯಪ್‌ನ Client ID ಮತ್ತು Secret ನಕಲಿಸಿ. ಅವುಗಳನ್ನು ನಿಮ್ಮ Shoonya ಯೂಸರ್ ID (ಲಾಗಿನ್‌ಗೆ ಬಳಸುವುದು) ಜೊತೆಗೆ ಇಲ್ಲಿ ನಮೂದಿಸಿ.",
+    mobileLabel: "ನೋಂದಾಯಿತ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ", uccLabel: "ಕ್ಲೈಂಟ್ ಕೋಡ್ (UCC)", uidLabel: "Shoonya ಯೂಸರ್ ID", secretLabelI: "Secret Key",
+    totpLabel: "TOTP (ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್‌ನ 6 ಅಂಕಿಯ ಕೋಡ್)", mpinLabel: "MPIN (ನಿಮ್ಮ 6 ಅಂಕಿಯ Kotak MPIN)",
+    badMobile: "Kotak ನಲ್ಲಿ ನೋಂದಾಯಿಸಿದ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ.", badUcc: "ನಿಮ್ಮ Kotak ಕ್ಲೈಂಟ್ ಕೋಡ್ (UCC) ನಮೂದಿಸಿ. ಅದು Kotak Neo ನಲ್ಲಿ Profile ಅಡಿಯಲ್ಲಿದೆ.",
+    badUid: "ನಿಮ್ಮ Shoonya ಯೂಸರ್ ID ನಮೂದಿಸಿ.", badTotp: "ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್‌ನ 6 ಅಂಕಿಯ ಕೋಡ್ ನಮೂದಿಸಿ.", badMpin: "ನಿಮ್ಮ MPIN ನಮೂದಿಸಿ.",
+    kotakNote: "ನಿಮ್ಮ TOTP ಮತ್ತು MPIN ಅನ್ನು ಇಂದಿನ ಓದಲು-ಮಾತ್ರ ಸೆಷನ್ ಪ್ರಾರಂಭಿಸಲು, PaperRally ಯ ಸುರಕ್ಷಿತ ರಿಲೇ ಮೂಲಕ Kotak ಗೆ ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಅವುಗಳನ್ನು ಎಂದಿಗೂ ಉಳಿಸಲಾಗುವುದಿಲ್ಲ.",
+    kotakReconnectSub: "Kotak ಲಾಗಿನ್ ಪ್ರತಿದಿನ ಮುಗಿಯುತ್ತದೆ. ಅಭ್ಯಾಸ ಮುಂದುವರಿಸಲು ಇಂದಿನ TOTP ಮತ್ತು ನಿಮ್ಮ MPIN ನಮೂದಿಸಿ.",
+    connecting: "ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ…",
   },
 };
 const LANGS = [["en", "English"], ["hi", "हिंदी"], ["kn", "ಕನ್ನಡ"]];
@@ -302,6 +347,9 @@ export function splitFyersPair(raw: string): { appId: string; secret: string } |
   const m = parts.length === 1 && parts[0].match(/^([A-Za-z0-9]{6,}-(?:100|200))([A-Za-z0-9]{6,})$/);
   return m ? { appId: m[1], secret: m[2] } : null;
 }
+const RAW_KEY_BROKERS = new Set(["kotak", "icici", "shoonya"]);
+// Raw keys are only stripped of hidden characters and outer spaces.
+export const trimKey = (raw: string): string => (raw || "").replace(/[\u200B-\u200D\u2060\uFEFF\u00A0]/g, " ").trim();
 const UUID_RE =/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Why a key can't be right, or "" if it looks fine. Angel One's Secret Key is a long UUID; its API Key is short.
 export function keyProblem(brokerId: string, key: string): string {
@@ -309,6 +357,8 @@ export function keyProblem(brokerId: string, key: string): string {
   // Most rejected pastes were PaperRally's own App Name or Redirect URL, still on the clipboard from Step 2.
   if (/paperrally|^https?:|^www\./i.test(key)) return "step2";
   if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(key)) return "email";
+  // Kotak, ICICI and Shoonya keys can contain symbols and vary in shape, so only the basic checks apply.
+  if (RAW_KEY_BROKERS.has(brokerId)) return key.length < 4 ? "short" : "";
   if (brokerId === "angel" && UUID_RE.test(key)) return "secret";
   if (brokerId === "fyers" && /^[A-Za-z]{2}\d{4,6}$/.test(key)) return "clientid";
   if (!/^[A-Za-z0-9_-]+$/.test(key)) return "chars";
@@ -334,6 +384,11 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
   }, [step, broker?.id, hasKey]);
   const [key, setKey] = useState("");
   const [secret, setSecret] = useState("");
+  const [extra, setExtra] = useState({ mobile: "", ucc: "", uid: "" });
+  const [otp, setOtp] = useState({ totp: "", mpin: "" });
+  const [busy, setBusy] = useState(false);
+  const raw = !!broker?.rawKeys;
+  const clean = (v) => (raw ? trimKey(v) : cleanKey(v));
   const [bad, setBad] = useState("");
   const [cleaned, setCleaned] = useState(false);
   const [showKey, setShowKey] = useState(true);
@@ -360,7 +415,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
     try {
       const raw = await navigator.clipboard.readText();
       if (takeFyersPair(raw)) return;
-      const v = cleanKey(raw);
+      const v = clean(raw);
       if (v) { setKey(v); setBad(""); setCleaned(v !== raw); track("setup_paste_button", { broker: broker.id }); }
     } catch { /* permission refused: the person can still long-press and paste */ }
   };
@@ -373,15 +428,26 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
     track("setup_fyers_pair_split", { broker: broker.id });
     return true;
   };
-  const submit = (e) => {
+  // Boxes beyond the key: Kotak's mobile and client code, Shoonya's user ID, and Kotak's TOTP and MPIN.
+  const extraProblem = () => {
+    const ex = broker.extra || [];
+    if (ex.includes("mobile") && !/^\d{10}$/.test(extra.mobile.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, ""))) return "mobile";
+    if (ex.includes("ucc") && !extra.ucc.trim()) return "ucc";
+    if (ex.includes("uid") && !extra.uid.trim()) return "uid";
+    if (broker.formLogin && !/^\d{6}$/.test(otp.totp.trim())) return "totp";
+    if (broker.formLogin && !otp.mpin.trim()) return "mpin";
+    return "";
+  };
+  const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     const pair = broker.id === "fyers" && !secret.trim() ? splitFyersPair(key) : null;
-    const k = pair ? pair.appId : cleanKey(key);
-    const sec = pair ? pair.secret : cleanKey(secret);
+    const k = pair ? pair.appId : clean(key);
+    const sec = pair ? pair.secret : clean(secret);
     if (k !== key || sec !== secret) { setKey(k); setSecret(sec); setCleaned(true); }
     const swapped = broker.id === "fyers" && /-(100|200)$/.test(sec) && !/-(100|200)$/.test(k);
     const problem = (swapped ? "swapped" : "") || keyProblem(broker.id, k)
-      || (broker.needsSecret && sec.length < 6 ? "secret_short" : "");
+      || (broker.needsSecret && sec.length < 6 ? "secret_short" : "") || extraProblem();
     if (problem) {
       // For "chars", record which characters got in the way (as code points, never the key itself) so the cleaner can learn them.
       const badChars = problem === "chars" ? [...new Set([...k].filter((c) => !/[A-Za-z0-9_-]/.test(c)))].slice(0, 6).map((c) => c.codePointAt(0).toString(16)) : undefined;
@@ -390,12 +456,33 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
     }
     track("setup_key_entered", { broker: broker.id, cleaned: k !== key });
     try { localStorage.removeItem(stepKey); } catch { /* storage unavailable */ }
-    onConnect({ key: k, secret: sec });
+    const c = { key: k, secret: sec, ...Object.fromEntries((broker.extra || []).map((id) => [id, extra[id].trim()])), ...(broker.formLogin ? otp : {}) };
+    if (!broker.formLogin) return onConnect(c);
+    setBusy(true);
+    try { await onConnect(c); } finally { setBusy(false); setOtp({ totp: "", mpin: "" }); }
+  };
+  const reconnectWithForm = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const p = !/^\d{6}$/.test(otp.totp.trim()) ? "totp" : !otp.mpin.trim() ? "mpin" : "";
+    if (p) return setBad(p);
+    track("reconnect_click", { broker: broker.id });
+    setBusy(true);
+    try { await onReconnect(otp); } finally { setBusy(false); setOtp({ totp: "", mpin: "" }); }
   };
   const badMsg = { empty: t.badEmpty, secret: t.badSecret, short: t.badShort, chars: t.badChars, clientid: t.badClientId,
     suffix: t.badSuffix, secret_short: t.badSecretShort, swapped: t.badSwapped, step2: t.badStep2(broker?.name || ""),
-    email: t.badEmail }[bad] || t.bad;
-  const liveProblem = broker ? keyProblem(broker.id, cleanKey(key)) : "";
+    email: t.badEmail, mobile: t.badMobile, ucc: t.badUcc, uid: t.badUid, totp: t.badTotp, mpin: t.badMpin }[bad] || t.bad;
+  const liveProblem = broker ? keyProblem(broker.id, clean(key)) : "";
+  const otpBoxes = (
+    <>
+      <label htmlFor="brokerTotp">{t.totpLabel}</label>
+      <input id="brokerTotp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp.totp} onChange={(e) => { setOtp({ ...otp, totp: e.target.value.replace(/\D/g, "") }); setBad(""); }} />
+      <label htmlFor="brokerMpin">{t.mpinLabel}</label>
+      <input id="brokerMpin" type="password" inputMode="numeric" autoComplete="off" maxLength={8} value={otp.mpin} onChange={(e) => { setOtp({ ...otp, mpin: e.target.value.replace(/\D/g, "") }); setBad(""); }} />
+      <div className="dim angelNote">{t.kotakNote}</div>
+    </>
+  );
   const isF = broker?.id === "fyers";
   if (!broker) {
     return (
@@ -413,6 +500,19 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
     );
   }
   const name = broker.name;
+  if (hasKey && broker.formLogin) {
+    return (
+      <form className="authCard angelCard" onSubmit={reconnectWithForm}>
+        {brand}{langs}
+        <h1>{t.reconnectTitle(name)}</h1>
+        <div className="authSub">{t.kotakReconnectSub}</div>
+        {otpBoxes}
+        {(bad || error) && <div className="authError" role="alert">{bad ? badMsg : error}</div>}
+        <button type="submit" className="btn btnBull authSubmit" disabled={busy}>{busy ? t.connecting : t.reconnect(name)}</button>
+        <button type="button" className="setupLink" onClick={() => { track("setup_change_key", { broker: broker.id }); onForget(); }}>{t.changeKey}</button>
+      </form>
+    );
+  }
   if (hasKey) {
     return (
       <div className="authCard angelCard">
@@ -426,8 +526,15 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
       </div>
     );
   }
-  const s2 = { angel: t.s2a, fyers: t.s2f, upstox: t.s2u }[broker.id];
-  const s3 = { angel: t.s3a, fyers: t.s3f, upstox: t.s3u }[broker.id];
+  const s1 = { fyers: t.s1f, kotak: t.s1k, shoonya: t.s1sh }[broker.id] || t.s1(name);
+  const s2 = { angel: t.s2a, fyers: t.s2f, upstox: t.s2u, kotak: t.s2k, icici: t.s2i, shoonya: t.s2sh }[broker.id];
+  const s3 = { angel: t.s3a, fyers: t.s3f, upstox: t.s3u, kotak: t.s3k, icici: t.s3i, shoonya: t.s3sh }[broker.id];
+  const exBox = (id, label, props = {}) => (
+    <>
+      <label htmlFor={`broker_${id}`}>{label}</label>
+      <input id={`broker_${id}`} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={extra[id]} onChange={(e) => { setExtra({ ...extra, [id]: e.target.value }); setBad(""); }} {...props} />
+    </>
+  );
   return (
     <form className="authCard angelCard" onSubmit={submit}>
       {brand}{langs}
@@ -440,7 +547,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
       )}
       <StepShot broker={broker.id} step={step} />
       {step === 1 && (<>
-        <h2>{t.s1t}</h2><p>{isF ? t.s1f : t.s1(name)}</p>
+        <h2>{t.s1t}</h2><p>{s1}</p>
         <a className="btn btnGhost setupOpen" href={broker.site} target="_blank" rel="noopener noreferrer" onClick={() => { markSite(); track("setup_api_site_opened", { broker: broker.id }); setStep(2); }}>{t.s1b(name)}</a>
         {broker.id === "angel" && <div className="dim angelNote">{t.signupNote}</div>}
         {!siteOpened && <button type="button" className="setupLink" onClick={() => { markSite(); track("setup_already_logged_in", { broker: broker.id }); setStep(2); }}>{t.already}</button>}
@@ -448,7 +555,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
       {step === 2 && (<>
         <h2>{t.s2t}</h2><p>{s2}</p>
         <CopyRow label={t.app} value={appName} t={t} />
-        <CopyRow label={t.redirect} value={redirect} t={t} />
+        {!broker.noRedirect && <CopyRow label={t.redirect} value={redirect} t={t} />}
         {isF && <div className="dim angelNote">{t.s2fPerm}</div>}
         {broker.id === "angel" && (<>
           {ip ? <CopyRow label={t.ip} value={ip} t={t} /> : (
@@ -467,22 +574,26 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
         <div className="setupKeyRow" style={{ display: "flex", gap: 8 }}>
           <input id="brokerKey" style={{ flex: 1 }} type={showKey ? "text" : "password"} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={key}
             onChange={(e) => { setKey(e.target.value); setBad(""); setCleaned(false); }}
-            onPaste={(e) => { if (takeFyersPair(e.clipboardData.getData("text"))) { e.preventDefault(); return; } const v = cleanKey(e.clipboardData.getData("text")); if (v) { e.preventDefault(); setKey(v); setBad(""); setCleaned(v !== e.clipboardData.getData("text")); } }} />
+            onPaste={(e) => { if (takeFyersPair(e.clipboardData.getData("text"))) { e.preventDefault(); return; } const v = clean(e.clipboardData.getData("text")); if (v) { e.preventDefault(); setKey(v); setBad(""); setCleaned(v !== e.clipboardData.getData("text")); } }} />
           {canPaste && <button type="button" className="btn btnGhost" onClick={pasteKey}>{t.paste}</button>}
           <button type="button" className="btn btnGhost" onClick={() => setShowKey(!showKey)}>{showKey ? t.hide : t.show}</button>
         </div>
         {broker.needsSecret && (<>
-          <label htmlFor="brokerSecret">{isF ? t.secretLabelF : t.secretLabel}</label>
+          <label htmlFor="brokerSecret">{isF ? t.secretLabelF : broker.id === "icici" ? t.secretLabelI : t.secretLabel}</label>
           <input id="brokerSecret" type="password" autoComplete="off" spellCheck={false} value={secret} onChange={(e) => { setSecret(e.target.value); setBad(""); }} />
         </>)}
+        {(broker.extra || []).includes("mobile") && exBox("mobile", t.mobileLabel, { inputMode: "tel", placeholder: "98xxxxxxxx" })}
+        {(broker.extra || []).includes("ucc") && exBox("ucc", t.uccLabel)}
+        {(broker.extra || []).includes("uid") && exBox("uid", t.uidLabel)}
+        {broker.formLogin && otpBoxes}
         {!bad && (liveProblem === "step2" || liveProblem === "email") && (
           <div className="authError" role="alert">{liveProblem === "step2" ? t.badStep2(name) : t.badEmail}</div>
         )}
-        {(() => { const h = !bad && liveProblem !== "step2" && liveProblem !== "email" && liveKeyHint(broker.id, cleanKey(key), keyProblem(broker.id, cleanKey(key)), lang); return h ? <div className={`keyHint ${h.kind}`} role="status">{h.kind === "ok" ? "✓ " : ""}{h.text}</div> : null; })()}
+        {(() => { const h = !bad && !raw && liveProblem !== "step2" && liveProblem !== "email" && liveKeyHint(broker.id, clean(key), keyProblem(broker.id, clean(key)), lang); return h ? <div className={`keyHint ${h.kind}`} role="status">{h.kind === "ok" ? "✓ " : ""}{h.text}</div> : null; })()}
         {cleaned && !bad && <div className="dim angelNote">{t.cleaned}</div>}
         {broker.id === "angel" && (bad === "secret" || bad === "short" || bad === "chars") && <AngelKeyGuide lang={lang} />}
         {(bad || error) && <div className="authError" role="alert">{bad ? badMsg : error}</div>}
-        <button type="submit" className="btn btnBull authSubmit" disabled={!key.trim()}>{t.connect(name)}</button>
+        <button type="submit" className="btn btnBull authSubmit" disabled={!key.trim() || busy}>{busy ? t.connecting : t.connect(name)}</button>
         {!key.trim() && (
           <div className="setupNoKey">
             <b>{t.noKeyT}</b>

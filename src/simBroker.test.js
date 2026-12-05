@@ -27,5 +27,5 @@ test("chart requests are answered from the simulated feed", async () => {
 
 test("the practice market is not offered in the real-broker list", () => {
   expect(BROKERS.sim.simulated).toBe(true);
-  expect(Object.values(BROKERS).filter((b) => !b.simulated).map((b) => b.id)).toEqual(["angel", "fyers", "upstox"]);
+  expect(Object.values(BROKERS).filter((b) => !b.simulated).map((b) => b.id)).toEqual(["angel", "fyers", "upstox", "kotak", "icici", "shoonya"]);
 });
