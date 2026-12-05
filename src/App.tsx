@@ -11,6 +11,7 @@ import { computeSMC, SMCPrimitive } from "./smc";
 import { BrokerSetup, AccountQuestion } from "./brokerSetup";
 import { AppPreview, PREVIEW_CSS } from "./preview";
 import { BROKERS, activeBroker, chooseBroker, answerFeedRequest, fetchQuotes, fetchOptionQuotes, isSimulated, marketNow } from "./brokers";
+import { setTokenGetter } from "./brokerProxy";
 import { startSimMarket, setSimSpeed, simSpeed, SIM_SPEEDS } from "./sim";
 import { LEARN, LangSwitch, loadLang, saveLang } from "./i18n";
 import { useIsMobile, loadSetting, saveSetting, computeCharges, PerformancePanel } from "./extras";
@@ -1000,6 +1001,8 @@ function visibleInterval(fn, ms) {
   return () => { clearInterval(iv); document.removeEventListener("visibilitychange", onVis); };
 }
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Kotak, ICICI Direct and Shoonya prices go through the broker-proxy function, which needs the user's login token.
+setTokenGetter(async () => (await supabase.auth.getSession()).data.session?.access_token || "");
 initTelemetry(supabase);
 captureReferralFromUrl();
 
@@ -6421,6 +6424,19 @@ function BrokerGate({ children }) {
   // No broker account: open the app on the simulated practice market straight away.
   // Offered on every screen of a first-time setup too, so nobody is stuck on the broker steps. It's left off the
   // reconnect screen: switching a connected account to simulated prices would mix them with its real positions.
+  // Kotak has no login page: the TOTP and MPIN typed in PaperRally start the session here.
+  const formLogin = async (c, kind) => {
+    setError("");
+    writePending({ broker: broker.id, kind });
+    try { await broker.api.login(c); }
+    catch (e) {
+      track("setup_failed", { broker: broker.id, kind, message: String(e?.message || e).slice(0, 120) });
+      writePending(null);
+      setError(e?.userMessage || `${broker.name} couldn't log you in. Check your details and try again.`);
+      return;
+    }
+    await verify();
+  };
   const startPractice = (from) => { BROKERS.sim.api.saveCredentials(); pick("sim"); track("sim_start", { from }); verify(); };
   let body;
   if (phase === "preview" && !hasKey) {
@@ -6444,8 +6460,15 @@ function BrokerGate({ children }) {
         hasKey={hasKey}
         error={error}
         onChoose={pick}
-        onConnect={async (c) => { await broker.api.saveCredentials(c); writePending({ broker: broker.id, kind: "new" }); await trackThenGo("setup_login_redirect", { broker: broker.id, kind: "new" }, broker.api.loginUrl()); }}
-        onReconnect={() => { writePending({ broker: broker.id, kind: "reconnect" }); trackThenGo("setup_login_redirect", { broker: broker.id, kind: "reconnect" }, broker.api.loginUrl()); }}
+        onConnect={async (c) => {
+          await broker.api.saveCredentials(c);
+          if (broker.formLogin) { setHasKey(true); return formLogin(c, "new"); }
+          writePending({ broker: broker.id, kind: "new" }); await trackThenGo("setup_login_redirect", { broker: broker.id, kind: "new" }, broker.api.loginUrl());
+        }}
+        onReconnect={(c) => {
+          if (broker.formLogin) return formLogin(c, "reconnect");
+          writePending({ broker: broker.id, kind: "reconnect" }); trackThenGo("setup_login_redirect", { broker: broker.id, kind: "reconnect" }, broker.api.loginUrl());
+        }}
         onForget={() => { broker.api.forgetCredentials(); pick(""); setHasKey(false); setPhase("question"); }}
         onPreview={hasKey ? undefined : () => { track("preview_view", { from: "setup" }); setPhase("preview"); }}
         brand={brand}

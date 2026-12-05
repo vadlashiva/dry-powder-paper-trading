@@ -9,3 +9,7 @@ verify_jwt = false
 [functions.send-reminders]
 # Called by the 9:00 AM pg_cron job with an x-cron-key header instead of a Supabase token.
 verify_jwt = false
+
+[functions.broker-proxy]
+# Signed-in PaperRally users only (their Supabase login token is checked).
+verify_jwt = true
