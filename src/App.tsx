@@ -4274,6 +4274,16 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     fmtExpiry: fmtDate,
     now: nowMs,
     fetchIntraday: (sym, period1, period2) => fetchYahooRange(sym, "5m", period1, period2),
+    readVideo: async (url) => {
+      const { data, error } = await supabase.functions.invoke("video-rule", { body: { url } });
+      if (error) {
+        let msg = "";
+        if (error.context?.status === 404) throw new Error("Video reading isn't switched on yet. Please try again later.");
+        try { msg = (await error.context.json()).error; } catch (e) { /* not JSON */ }
+        throw new Error(msg || "Couldn't read that video. Please try again.");
+      }
+      return data;
+    },
     fetchDaily: (sym, fromISO, toISO) => fetchYahooRange(sym, "1d", Math.floor(new Date(`${fromISO}T00:00:00+05:30`).getTime() / 1000), Math.floor(new Date(`${toISO}T23:59:59+05:30`).getTime() / 1000)),
     backtestConfig: (sym) => {
       const iv = allInstruments.find((i) => i.symbol === sym)?.iv ?? 0.13;

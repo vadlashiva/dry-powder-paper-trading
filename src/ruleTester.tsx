@@ -234,6 +234,19 @@ const MONEY_BASE = { mode: "index", capital: 200000, ivPct: 13, slip: 0.5, skipE
 const loadMoney = () => { try { return { ...MONEY_BASE, ...(JSON.parse(localStorage.getItem(MONEY) || "{}")) }; } catch (e) { return { ...MONEY_BASE }; } };
 const inr = (x) => "₹" + fmt(Math.abs(x), 0);
 const sinr = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + inr(x);
+// A rule read from a YouTube video (see supabase/functions/video-rule): keep only settings the
+// tester knows, on top of the defaults. Returns null when the video had no testable setup.
+const VIDEO_KEYS = Object.keys(BASE).filter((k) => k !== "cost");
+export function videoToRule(mapping, cost = 0) {
+  if (!mapping || !["orb", "ema", "rsi", "pdh"].includes(mapping.setup)) return null;
+  const out = { ...BASE, cost };
+  for (const k of VIDEO_KEYS) if (mapping[k] !== undefined && typeof mapping[k] === typeof BASE[k]) out[k] = mapping[k];
+  if (![5, 15, 30, 60].includes(out.tf)) out.tf = BASE.tf;
+  if (out.win2 < out.win1) { out.win1 = BASE.win1; out.win2 = BASE.win2; }
+  return out;
+}
+const VIDEO_SYM = { NIFTY: "^NSEI", BANKNIFTY: "^NSEBANK", SENSEX: "^BSESN" };
+const FIT_TEXT = { exact: "Matches the video", close: "Close to the video", rough: "Rough match", none: "Can't be tested here" };
 const loadSaved = () => { try { return { ...BASE, ...(JSON.parse(localStorage.getItem(STORE) || "{}")) }; } catch (e) { return { ...BASE }; } };
 
 export function RuleTester({ api }) {
@@ -248,6 +261,7 @@ export function RuleTester({ api }) {
   const [pick, setPick] = useState(null); const [practice, setPractice] = useState(false); const [revealed, setRevealed] = useState(true);
   const [compare, setCompare] = useState(null);
   const [money, setMoney] = useState(loadMoney);
+  const [vUrl, setVUrl] = useState(""); const [vBusy, setVBusy] = useState(false); const [vErr, setVErr] = useState(""); const [vRes, setVRes] = useState(null);
   const setM = (k) => (v) => setMoney((o) => ({ ...o, [k]: v }));
   useEffect(() => { try { localStorage.setItem(MONEY, JSON.stringify(money)); } catch (e) {} }, [money]);
   const opt = money.mode === "options";
@@ -278,6 +292,23 @@ export function RuleTester({ api }) {
       setCache((c) => ({ ...c, [key]: d, [key + "|vix"]: vx })); setPick(null); setCompare(null);
     } catch (e) { setErr(`Couldn't load candles from your broker (${e.message || e}). Check that your broker is connected, then try again.`); }
     finally { setLoading(""); }
+  };
+
+  const readVideo = async () => {
+    if (!vUrl.trim() || vBusy) return;
+    if (!api.readVideo) { setVErr("Video reading isn't available here."); return; }
+    setVBusy(true); setVErr(""); setVRes(null); track("video_rule_read");
+    try {
+      const r = await api.readVideo(vUrl.trim());
+      const rule = r.is_strategy && r.fit !== "none" ? videoToRule(r.mapping, s.cost) : null;
+      setVRes({ ...r, applied: !!rule });
+      if (rule) {
+        setPreset(""); setS(rule);
+        const vs = VIDEO_SYM[r.instrument]; if (vs && vs !== sym) { setSym(vs); setPick(null); setCompare(null); }
+        track("video_rule_applied", { fit: r.fit, setup: rule.setup });
+      }
+    } catch (e) { setVErr(e.message || String(e)); }
+    finally { setVBusy(false); }
   };
 
   const res = useMemo(() => (days ? runAll(days, s) : null), [days, s]);
@@ -383,6 +414,25 @@ export function RuleTester({ api }) {
         </div>
       </details>
 
+      <h4>Test a YouTube strategy</h4>
+      <p className="stratDesc dim">Watched a "90% win-rate" strategy on YouTube? Paste the link. PaperRally reads the video, writes down its rule and loads it below, so you can see how it really did on past candles.</p>
+      <div className="stratRow" style={{ alignItems: "flex-end" }}>
+        <label style={{ flex: "3 1 220px" }}>YouTube link<input type="url" inputMode="url" placeholder="https://youtu.be/…" value={vUrl} onChange={(e) => setVUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && readVideo()} /></label>
+        <button className="btn btnBull" style={{ flex: "1 1 130px", justifyContent: "center" }} onClick={readVideo} disabled={vBusy || !vUrl.trim()}>{vBusy ? "Reading video…" : "Read video"}</button>
+      </div>
+      {vBusy && <div className="stratNote dim">Watching the video and writing down its rule. Long videos can take up to a minute.</div>}
+      {vErr && <div className="stratError">{vErr}</div>}
+      {vRes && <div className="rtRule">
+        {!vRes.is_strategy ? <span>This video doesn't seem to teach a clear entry-and-exit rule, so there's nothing to test.</span> : <>
+          <b>{vRes.title || "Strategy from the video"}</b> <span className="dim">· {FIT_TEXT[vRes.fit] || vRes.fit}</span>
+          {vRes.summary && <p style={{ margin: "6px 0" }}>{vRes.summary}</p>}
+          {vRes.rules?.length > 0 && <ol style={{ margin: "6px 0", paddingLeft: 20 }}>{vRes.rules.map((r) => <li key={r}>{r}</li>)}</ol>}
+          {vRes.claims && <div>The video's claim: <b>{vRes.claims}</b></div>}
+          {vRes.not_testable?.length > 0 && <div className="rtWarn" style={{ marginTop: 6 }}>⚠ Not tested here: {vRes.not_testable.join("; ")}.</div>}
+          <div className="dim" style={{ marginTop: 6 }}>{vRes.applied ? `Loaded into the rule below${days ? "" : ". Press Load candles to test it"}. Check the settings match the video and adjust anything that's off.` : "This rule doesn't fit the tester's setups (opening candle, EMA, RSI, previous-day high / low), so nothing was loaded."}{vRes.left != null ? ` ${vRes.left} new video${vRes.left === 1 ? "" : "s"} left today.` : ""}</div>
+        </>}
+      </div>}
+
       <h4>Market</h4>
       <Chips label="Index" items={INDEXES} value={sym} onPick={(v) => { setSym(v); setPick(null); setCompare(null); }} />
       <div className="stratRow" style={{ alignItems: "flex-end" }}>
@@ -461,6 +511,9 @@ export function RuleTester({ api }) {
         </>}
 
         <h4>Every day</h4>
+        {vRes?.applied && st.n > 0 && <div className="rtVerdict">{vRes.claimed_win_rate != null
+          ? <>The video claims about <b>{fmt(vRes.claimed_win_rate, 0)}%</b> wins. On {days.length} days of {name}, this rule won <b className={st.win * 100 >= vRes.claimed_win_rate ? "rtPos" : "rtNeg"}>{fmt(st.win * 100, 0)}%</b> of {st.n} trades and {st.tot >= 0 ? "made" : "lost"} {fmt(Math.abs(st.tot), 0)} points.</>
+          : <>Tested the video's rule on {days.length} days of {name}: won {fmt(st.win * 100, 0)}% of {st.n} trades and {st.tot >= 0 ? "made" : "lost"} {fmt(Math.abs(st.tot), 0)} points.</>}</div>}
         {summary}
         <div className="stratStats">
           <Stat k="Trades" v={`${st.n} / ${days.length} days`} />

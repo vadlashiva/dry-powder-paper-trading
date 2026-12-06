@@ -13,3 +13,7 @@ verify_jwt = false
 [functions.broker-proxy]
 # Signed-in PaperRally users only (their Supabase login token is checked).
 verify_jwt = true
+
+[functions.video-rule]
+# Signed-in PaperRally users only (their Supabase login token is checked).
+verify_jwt = true

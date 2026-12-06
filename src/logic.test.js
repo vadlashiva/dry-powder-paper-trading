@@ -2,7 +2,7 @@
 import { STRATEGIES, buildLegs, payoffAt, summarizePayoff } from "./strategyMath";
 import { computeCharges } from "./extras";
 import { cleanKey, keyProblem, splitFyersPair } from "./brokerSetup";
-import { BASE, groupDays, runAll } from "./ruleTester";
+import { BASE, groupDays, runAll, videoToRule } from "./ruleTester";
 
 const near = (a, b, eps = 0.01) => expect(Math.abs(a - b)).toBeLessThan(eps);
 
@@ -338,5 +338,21 @@ describe("rule tester: options and rupees", () => {
     const c = capitalStats(tr, 100000);
     expect(c.net).toBe(1500); near(c.ret, 1.5); expect(c.dd).toBe(1200); expect(c.maxL).toBe(2);
     expect(c.worst).toBe(-700); expect(c.best).toBe(2000); expect(c.end).toBe(101500);
+  });
+});
+
+describe("rule read from a YouTube video", () => {
+  test("keeps known settings on top of the defaults and the user's costs", () => {
+    const r = videoToRule({ setup: "ema", tf: 5, ef: 20, es: 50, stop: "swing", rr: 1.5, junk: 1 }, 3);
+    expect(r).toMatchObject({ setup: "ema", tf: 5, ef: 20, es: 50, stop: "swing", rr: 1.5, cost: 3, exitT: BASE.exitT });
+    expect(r.junk).toBeUndefined();
+  });
+  test("ignores wrong types, odd timeframes and a reversed entry window", () => {
+    const r = videoToRule({ setup: "orb", tf: 10, rr: "2", win1: "14:00", win2: "10:00" });
+    expect(r.tf).toBe(BASE.tf); expect(r.rr).toBe(BASE.rr); expect(r.win1).toBe(BASE.win1); expect(r.win2).toBe(BASE.win2);
+  });
+  test("returns nothing when the video has no testable setup", () => {
+    expect(videoToRule({ setup: "none" })).toBeNull();
+    expect(videoToRule(null)).toBeNull();
   });
 });
