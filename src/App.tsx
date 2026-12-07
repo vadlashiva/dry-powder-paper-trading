@@ -2564,6 +2564,9 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const stratNudgeKey = `pr_strat_nudge_${userId}`;
   const [stratSeen, setStratSeen] = useState(() => loadSetting(stratSeenKey, false));
   const [stratNudge, setStratNudge] = useState(false);
+  // One-time pop-up for every signed-in user announcing "Test a YouTube strategy" in the Rule tester.
+  const ytNudgeKey = `pr_yt_nudge_${userId}`;
+  const [ytNudge, setYtNudge] = useState(false);
   // Learn tab: always highlighted; a "VIDEOS" pill until the user opens it once.
   const learnSeenKey = `pr_learn_seen_${userId}`;
   const [learnSeen, setLearnSeen] = useState(() => loadSetting(learnSeenKey, false));
@@ -3511,6 +3514,12 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     const id = setTimeout(() => { setStratNudge(true); saveSetting(stratNudgeKey, true); track("strat_nudge_shown"); }, 2500);
     return () => clearTimeout(id);
   }, [trades, stratSeen]);
+  useEffect(() => {
+    if (ytNudge || stratNudge || tourOpen || replayActive || tab === "strategies" || loadSetting(ytNudgeKey, false)) return;
+    const id = setTimeout(() => { setYtNudge(true); saveSetting(ytNudgeKey, true); track("yt_nudge_shown", { pro: !!isPro }); }, 4000);
+    return () => clearTimeout(id);
+  }, [stratNudge, tourOpen, replayActive, tab]);
+  const closeYtNudge = () => { setYtNudge(false); track("yt_nudge_dismiss"); };
   const openRuleTester = (from) => { track("strat_nudge_click", { from }); setStratNudge(false); setStratView("rules"); goTab("strategies"); };
   const goTab = (id) => {
     setTab(id);
@@ -5411,7 +5420,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
           {tab === "strategies" && (
             isPro
               ? <StrategyPanel key={stratView} api={strategyApi} initialView={stratView} />
-              : <ProLockPanel title="Strategies is a Pro feature" description="Test your trading rules on past days, build multi-leg option strategies, see payoff charts and backtest them on past index prices." onUpgrade={() => setUpgradeModalOpen(true)} />
+              : <ProLockPanel title="Strategies is a Pro feature" description="Check if a YouTube trading strategy really works, test your own rules on past days, build multi-leg option strategies, see payoff charts and backtest them on past index prices." onUpgrade={() => setUpgradeModalOpen(true)} />
           )}
 
           {tab === "replay" && !practiceMode && (
@@ -5573,6 +5582,21 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
             <div className="stratNudgeActions">
               <button className="btn btnBull" onClick={() => openRuleTester("nudge")}>Try the Rule tester</button>
               <button className="btn btnGhost" onClick={() => { setStratNudge(false); track("strat_nudge_dismiss"); }}>Later</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {ytNudge && !stratNudge && !tourOpen && (
+        <div className="stratNudge" role="dialog" aria-label="New: test a YouTube strategy">
+          <button className="stratNudgeX" aria-label="Close" onClick={closeYtNudge}><X size={14} /></button>
+          <div className="stratNudgeIcon"><PlayCircle size={18} /></div>
+          <div className="stratNudgeBody">
+            <div className="stratNudgeEyebrow">NEW · YOUTUBE STRATEGY TEST</div>
+            <div className="stratNudgeTitle">Does that YouTube strategy really work?</div>
+            <p>Paste a trading video link. PaperRally writes down its rule and tests it on past Nifty candles, so you see the real win rate, not the claimed one.{!isPro && " A Pro feature."}</p>
+            <div className="stratNudgeActions">
+              <button className="btn btnBull" onClick={() => { setYtNudge(false); openRuleTester("yt_nudge"); }}>Test a video</button>
+              <button className="btn btnGhost" onClick={closeYtNudge}>Later</button>
             </div>
           </div>
         </div>
