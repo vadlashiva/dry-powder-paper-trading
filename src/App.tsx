@@ -2541,6 +2541,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const [slEditing, setSlEditing] = useState(null); // option position whose stop-loss is being set
   const [slInput, setSlInput] = useState("");
   const [tgtInput, setTgtInput] = useState("");
+  const [trailOn, setTrailOn] = useState(false);
   const [pickingPriceFromChart, setPickingPriceFromChart] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -3971,6 +3972,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     const suggested = pos.stopLoss ?? (isShort(pos) ? pos.avgPremium * 1.3 : pos.avgPremium * 0.7);
     setSlInput(String(+suggested.toFixed(2)));
     setTgtInput(pos.target ? String(pos.target) : "");
+    setTrailOn(!!pos.trailGap);
     setSlEditing({ ...pos, nowPremium: now });
   };
   const saveStopLoss = () => {
@@ -3986,12 +3988,16 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     if (tg != null && now != null && (short ? tg >= now : tg <= now)) {
       return showToast(short ? `For a short option the target must be below the current premium (${fmtMoney(now)})` : `Target must be above the current premium (${fmtMoney(now)})`, "bear");
     }
-    setOptionPositions((prev) => prev.map((p) => (p.id === slEditing.id ? { ...p, stopLoss: v != null ? +v.toFixed(2) : null, target: tg != null ? +tg.toFixed(2) : null } : p)));
+    if (trailOn && v == null) return showToast("Set a stop-loss to trail", "bear");
+    // Trailing: keep the stop this far from the premium as it moves in your favour; it never moves back.
+    const ref = now ?? slEditing.avgPremium;
+    const trailGap = trailOn && v != null ? +Math.abs(ref - v).toFixed(2) : null;
+    setOptionPositions((prev) => prev.map((p) => (p.id === slEditing.id ? { ...p, stopLoss: v != null ? +v.toFixed(2) : null, target: tg != null ? +tg.toFixed(2) : null, trailGap } : p)));
     setSlEditing(null);
-    showToast([v != null && `Stop-loss ${fmtMoney(v)}`, tg != null && `target ${fmtMoney(tg)}`].filter(Boolean).join(" · ") + " set", "bull");
+    showToast([v != null && `${trailGap ? "Trailing stop" : "Stop-loss"} ${fmtMoney(v)}${trailGap ? ` (${fmtMoney(trailGap)} behind)` : ""}`, tg != null && `target ${fmtMoney(tg)}`].filter(Boolean).join(" · ") + " set", "bull");
   };
   const removeStopLoss = (id) => {
-    setOptionPositions((prev) => prev.map((p) => (p.id === id ? { ...p, stopLoss: null, target: null } : p)));
+    setOptionPositions((prev) => prev.map((p) => (p.id === id ? { ...p, stopLoss: null, target: null, trailGap: null } : p)));
     setSlEditing(null);
     showToast("Stop-loss and target removed", "bear");
   };
@@ -3999,16 +4005,24 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   // Close any option position whose stop-loss has been hit, each time prices update.
   const slFiredRef = useRef(new Set());
   useEffect(() => {
+    const trailed = {};
     optionPositions.forEach((p) => {
       if ((!p.stopLoss && !p.target) || slFiredRef.current.has(p.id)) return;
       if (realPremium(p) == null && !quotes[p.symbol]?.live) return; // wait for a live price, not the placeholder
       const prem = optionPremiumNow(p, quotes, allInstruments);
       if (prem == null) return;
       const why = p.stopLoss && stopLossHit(p, prem) ? "SL hit" : p.target && targetHit(p, prem) ? "Target hit" : null;
-      if (!why) return;
+      if (!why) {
+        if (p.trailGap && p.stopLoss) {
+          const next = +(isShort(p) ? prem + p.trailGap : prem - p.trailGap).toFixed(2);
+          if (isShort(p) ? next < p.stopLoss - 0.04 : next > p.stopLoss + 0.04) trailed[p.id] = next;
+        }
+        return;
+      }
       slFiredRef.current.add(p.id);
       closeOptionPosition(p, prem, why);
     });
+    if (Object.keys(trailed).length) setOptionPositions((prev) => prev.map((p) => (trailed[p.id] != null && p.trailGap ? { ...p, stopLoss: isShort(p) ? Math.min(p.stopLoss, trailed[p.id]) : Math.max(p.stopLoss, trailed[p.id]) } : p)));
   }, [quotes, optTick]);
 
   // Intraday (MIS) positions are squared off at 3:20 PM IST, like a broker does; open intraday
@@ -5092,7 +5106,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                             <div className="optPnl">
                               <b className={`mono ${pnl >= 0 ? "bull" : "bear"}`}>{pnl >= 0 ? "+" : ""}{fmtMoney(pnl)}</b>
                               <span className={`optPnlPct mono ${pnl >= 0 ? "bull" : "bear"}`}>{pnlPct >= 0 ? "+" : ""}{pnlPct.toFixed(1)}% of premium</span>
-                              {p.stopLoss ? <span className="slTag">SL {fmtMoney(p.stopLoss)}</span> : null}
+                              {p.stopLoss ? <span className="slTag">{p.trailGap ? "Trailing SL" : "SL"} {fmtMoney(p.stopLoss)}</span> : null}
                               {p.target ? <span className="slTag tgtTag">Target {fmtMoney(p.target)}</span> : null}
                             </div>
                           </div>
@@ -5216,7 +5230,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                             <td className="mono">{p.qty}</td>
                             <td className="mono">{fmtMoney(p.avgPremium)}</td>
                             <td className="mono">{now != null ? fmtMoney(now) : "—"}</td>
-                            <td className="mono bear">{p.stopLoss ? fmtMoney(p.stopLoss) : "—"}</td>
+                            <td className="mono bear">{p.stopLoss ? fmtMoney(p.stopLoss) : "—"}{p.trailGap ? <span className="dim"> · trails {fmtMoney(p.trailGap)}</span> : null}</td>
                             <td className="mono bull">{p.target ? fmtMoney(p.target) : "—"}</td>
                             <td className="orderRowActions">
                               <button className="closeBtn" onClick={() => openStopLossEditor(p)}>Edit</button>
@@ -5497,6 +5511,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
             {parseFloat(slInput) > 0 && (
               <div className="orderEst mono">Loss if hit ≈ <span className="bear">{fmtMoney(Math.abs((isShort(slEditing) ? parseFloat(slInput) - slEditing.avgPremium : slEditing.avgPremium - parseFloat(slInput)) * posMultiplier(slEditing) * slEditing.qty))}</span></div>
             )}
+            <label className="rtCheck"><input type="checkbox" checked={trailOn} onChange={(e) => setTrailOn(e.target.checked)} /> Trail the stop-loss{(() => { const s = parseFloat(slInput), n = slEditing.nowPremium ?? slEditing.avgPremium; return trailOn && s > 0 ? `: it stays ${fmtMoney(Math.abs(n - s))} ${isShort(slEditing) ? "above" : "below"} the premium as it ${isShort(slEditing) ? "falls" : "rises"}, and never moves back` : ""; })()}</label>
             <div className="orderRow">
               <label>Target premium <span className="dim">(optional)</span></label>
               <input type="number" min="0" step="0.05" className="qtyInput mono" placeholder={(() => { const s = parseFloat(slInput), e = slEditing.avgPremium; return s > 0 ? `1:2 ≈ ${(e + 2 * (e - s)).toFixed(2)}` : "none"; })()} value={tgtInput} onChange={(e) => setTgtInput(e.target.value)} />
