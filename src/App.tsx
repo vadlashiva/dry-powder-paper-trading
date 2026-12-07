@@ -8048,6 +8048,14 @@ a.resetBtn { text-decoration: none; }
 .rtDayBar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rtDayBar select { width: auto !important; min-width: 140px; }
 .rtVerdict { font-size: 16px; font-weight: 600; margin: 10px 0 8px; }
+.rtFlash { position: sticky; bottom: 8px; z-index: 5; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,0.18); animation: rtFlashIn 0.9s ease-out; }
+.rtFlash.up { border-color: color-mix(in srgb, var(--bull) 55%, transparent); --flash: var(--bull); }
+.rtFlash.down { border-color: color-mix(in srgb, var(--bear) 55%, transparent); --flash: var(--bear); }
+.rtFlash > div { display: flex; flex-direction: column; gap: 2px; }
+.rtFlash span, .rtFlash small { font-size: 11.5px; }
+.rtFlash b { font-size: 20px; font-family: "JetBrains Mono", monospace; }
+@keyframes rtFlashIn { 0% { transform: scale(0.97); background: color-mix(in srgb, var(--flash, var(--accent)) 30%, var(--surface)); } 100% { transform: none; background: var(--surface); } }
+@media (prefers-reduced-motion: reduce) { .rtFlash { animation: none; } }
 .rtCheck { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--text-dim); margin-top: 10px; }
 .rtCheck input { width: auto !important; }
 .rtLabel { font-size: 12px; color: var(--text-dim); margin: 12px 0 6px; }
