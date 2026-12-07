@@ -28,6 +28,24 @@ const PRESETS = [
   ["pdh", "Previous-day high / low breakout", { setup: "pdh", stop: "signal" }],
 ];
 
+// What each setup starts with when it is picked, so the stop and limits fit the setup.
+const SETUP_DEFAULTS = {
+  orb: { stop: "orb", maxT: 1, win1: "09:15", win2: "14:30", rr: 2 },
+  ema: { stop: "swing", maxT: 3, win1: "09:15", win2: "14:30", rr: 2 },
+  rsi: { stop: "atr", maxT: 3, win1: "09:30", win2: "14:30", rr: 1.5 },
+  pdh: { stop: "signal", maxT: 1, win1: "09:15", win2: "14:30", rr: 2 },
+};
+const ORB_STOPS = ["orb", "orbmid"];
+// Only one candle can trigger: the entry window and the trade count don't apply.
+const singleShot = (s) => s.setup === "orb" && s.trig === "second";
+// The settings the engine actually uses: fields that don't apply to this setup are ignored.
+export function eff(s) {
+  const e = { ...s };
+  if (e.setup !== "orb" && ORB_STOPS.includes(e.stop)) e.stop = (SETUP_DEFAULTS[e.setup] || SETUP_DEFAULTS.ema).stop;
+  if (singleShot(e)) { e.win1 = "09:15"; e.win2 = "15:30"; e.maxT = 1; }
+  return e;
+}
+
 /* ---------------- data ---------------- */
 // [{ d: "YYYY-MM-DD", b: [["09:15", o, h, l, c], ...] }] from 5-minute candles
 export function groupDays(rows) {
@@ -106,7 +124,8 @@ function stopFor(s, I, B, i, g, side, entry, ctx) {
     default: return null;
   }
 }
-function dayRun(day, s, I, prev) {
+function dayRun(day, s0, I, prev) {
+  const s = eff(s0);
   const B = agg(day, s.tf), b5 = day.b;
   if (B.length < 3) return { trades: [], skip: "not enough candles" };
   if (B[0][0] !== "09:15") return { trades: [], skip: "no 9:15 candle" };
@@ -151,7 +170,8 @@ function stats(tr) {
   return { n, wins: w.length, win: n ? w.length / n : 0, tot, avgR: n ? tr.reduce((a, t) => a + t.R, 0) / n : 0, pf: gl ? gw / gl : gw ? Infinity : 0,
     dd, maxL, curve, avgW: w.length ? gw / w.length : 0, avgL: l.length ? -gl / l.length : 0, tgt: kind("target"), stp: kind("stop") };
 }
-function ruleText(s) {
+function ruleText(s0) {
+  const s = eff(s0), one = singleShot(s);
   const tf = `${s.tf}-min`;
   const setup = {
     orb: `Mark the first ${tf} candle (9:15–${hhmm(555 + s.tf)}). When ${s.trig === "second" ? `the 2nd ${tf} candle` : `any later ${tf} candle`} closes above its high, go long; below its low, go short.`,
@@ -160,7 +180,7 @@ function ruleText(s) {
     pdh: `On ${tf} candles, go long on the first close above yesterday's high; short on the first close below yesterday's low.`,
   }[s.setup];
   const stop = { orb: "the other side of the 1st candle", orbmid: "the middle of the 1st candle", signal: "the entry candle's low / high", swing: `the low / high of the last ${s.sn} candles`, atr: `${s.am} × ATR(${s.an})`, points: `${s.pts} points`, pct: `${s.pct}%` }[s.stop];
-  return `${setup}${s.dir === "long" ? " Longs only." : s.dir === "short" ? " Shorts only." : ""}${s.useTrend ? ` Only longs above / shorts below EMA ${s.et}.` : ""} Enter at the candle's close, between ${s.win1} and ${s.win2}. Stop at ${stop}; ${s.noTgt ? "no target" : `target 1 : ${s.rr}`}. Exit everything at ${s.exitT}. Up to ${s.maxT} trade${s.maxT > 1 ? "s" : ""} a day.`;
+  return `${setup}${s.dir === "long" ? " Longs only." : s.dir === "short" ? " Shorts only." : ""}${s.useTrend ? ` Only longs above / shorts below EMA ${s.et}.` : ""} Enter at ${one ? "the 2nd candle's close" : `the candle's close, between ${s.win1} and ${s.win2}`}. Stop at ${stop}; ${s.noTgt ? "no target" : `target 1 : ${s.rr}`}. Exit everything at ${s.exitT}. ${one ? "At most 1 trade a day." : `Up to ${s.maxT} trade${s.maxT > 1 ? "s" : ""} a day.`}`;
 }
 
 /* ---------------- small UI pieces ---------------- */
@@ -343,7 +363,7 @@ export function RuleTester({ api }) {
 
   const runCompare = () => {
     const tfs = [5, 15, 30, 60].map((tf) => [tf, stats(runAll(days, { ...s, tf }).trades)]);
-    const stops = [["orb", "1st candle other side"], ["orbmid", "1st candle middle"], ["signal", "Entry candle"], ["swing", `Swing ${s.sn}`], ["atr", `${s.am}× ATR`], ["points", `${s.pts} pts`]];
+    const stops = [["orb", "1st candle other side"], ["orbmid", "1st candle middle"], ["signal", "Entry candle"], ["swing", `Swing ${s.sn}`], ["atr", `${s.am}× ATR`], ["points", `${s.pts} pts`]].filter(([k]) => s.setup === "orb" || !ORB_STOPS.includes(k));
     const rrs = [1, 1.5, 2, 2.5, 3];
     const grid = stops.map(([k, lab]) => [lab, rrs.map((rr) => stats(runAll(days, { ...s, stop: k, rr, noTgt: false }).trades))]);
     setCompare({ tfs, grid, rrs, tf: s.tf });
@@ -376,7 +396,8 @@ export function RuleTester({ api }) {
     );
   })();
 
-  const stopOpts = [["orb", "Other side of 1st candle"], ["orbmid", "Middle of 1st candle"], ["signal", "Low / high of the entry candle"], ["swing", "Low / high of last N candles"], ["atr", "ATR × multiple"], ["points", "Fixed points"], ["pct", "Fixed %"]];
+  const curStop = eff(s).stop;
+  const stopOpts = [["orb", "Other side of 1st candle"], ["orbmid", "Middle of 1st candle"], ["signal", "Low / high of the entry candle"], ["swing", "Low / high of last N candles"], ["atr", "ATR × multiple"], ["points", "Fixed points"], ["pct", "Fixed %"]].filter(([v]) => s.setup === "orb" || !ORB_STOPS.includes(v));
 
   return (
     <div>
@@ -449,7 +470,7 @@ export function RuleTester({ api }) {
       <div className="rtLabel">Candle timeframe</div>
       <Chips label="Timeframe" items={[[5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "60 min"]]} value={s.tf} onPick={set("tf")} />
       <div className="stratRow">
-        <label>Setup<select value={s.setup} onChange={(e) => set("setup")(e.target.value)}>
+        <label>Setup<select value={s.setup} onChange={(e) => { const v = e.target.value; setPreset(""); setS((o) => ({ ...o, setup: v, ...SETUP_DEFAULTS[v] })); }}>
           <option value="orb">Opening candle breakout</option><option value="ema">EMA crossover</option><option value="rsi">RSI bounce</option><option value="pdh">Previous-day high / low break</option></select></label>
         <label>Direction<select value={s.dir} onChange={(e) => set("dir")(e.target.value)}><option value="both">Long and short</option><option value="long">Long only</option><option value="short">Short only</option></select></label>
       </div>
@@ -458,27 +479,28 @@ export function RuleTester({ api }) {
         <Num label="Skip if 1st candle wider than (pts)" v={s.maxR} on={set("maxR")} min={0} /></div>}
       {s.setup === "ema" && <div className="stratRow"><Num label="Fast EMA" v={s.ef} on={set("ef")} min={1} /><Num label="Slow EMA" v={s.es} on={set("es")} min={2} /></div>}
       {s.setup === "rsi" && <div className="stratRow"><Num label="RSI period" v={s.rn} on={set("rn")} min={2} /><Num label="Oversold" v={s.ros} on={set("ros")} /><Num label="Overbought" v={s.rob} on={set("rob")} /></div>}
-      <div className="stratRow">
+      {singleShot(s) ? <div className="stratNote dim">Only the 2nd candle can trigger, so there's one possible entry a day; entry window and trade count don't apply.</div>
+      : <div className="stratRow">
         <Time label="Entries from" v={s.win1} on={set("win1")} /><Time label="Entries until" v={s.win2} on={set("win2")} />
         <Num label="Max trades a day" v={s.maxT} on={set("maxT")} min={1} />
-      </div>
+      </div>}
       <label className="rtCheck"><input type="checkbox" checked={s.useTrend} onChange={(e) => set("useTrend")(e.target.checked)} /> Trade with the trend only: longs above, shorts below EMA</label>
       {s.useTrend && <div className="stratRow"><Num label="Trend EMA" v={s.et} on={set("et")} min={2} /></div>}
 
       <div className="stratRow">
-        <label>Stop-loss<select value={s.stop} onChange={(e) => set("stop")(e.target.value)}>{stopOpts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-        {s.stop === "swing" && <Num label="N candles" v={s.sn} on={set("sn")} min={1} />}
-        {s.stop === "atr" && <><Num label="ATR period" v={s.an} on={set("an")} min={2} /><Num label="Multiple" v={s.am} on={set("am")} step={0.25} /></>}
-        {s.stop === "points" && <Num label="Points" v={s.pts} on={set("pts")} min={1} />}
-        {s.stop === "pct" && <Num label="Percent" v={s.pct} on={set("pct")} step={0.05} />}
+        <label>Stop-loss<select value={curStop} onChange={(e) => set("stop")(e.target.value)}>{stopOpts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        {curStop === "swing" && <Num label="N candles" v={s.sn} on={set("sn")} min={1} />}
+        {curStop === "atr" && <><Num label="ATR period" v={s.an} on={set("an")} min={2} /><Num label="Multiple" v={s.am} on={set("am")} step={0.25} /></>}
+        {curStop === "points" && <Num label="Points" v={s.pts} on={set("pts")} min={1} />}
+        {curStop === "pct" && <Num label="Percent" v={s.pct} on={set("pct")} step={0.05} />}
       </div>
       <div className="stratRow">
-        <Num label="Risk : reward (1 : x)" v={s.rr} on={set("rr")} step={0.25} min={0.25} />
+        {!s.noTgt && <Num label="Risk : reward (1 : x)" v={s.rr} on={set("rr")} step={0.25} min={0.25} />}
         <Time label="Exit all by" v={s.exitT} on={set("exitT")} />
         {!opt && <Num label="Costs per trade (pts)" v={cost} on={setCost} step={0.5} min={0} />}
       </div>
       <label className="rtCheck"><input type="checkbox" checked={s.noTgt} onChange={(e) => set("noTgt")(e.target.checked)} /> No target: hold until the stop or the exit time</label>
-      <label className="rtCheck"><input type="checkbox" checked={s.worst} onChange={(e) => set("worst")(e.target.checked)} /> If stop and target fall in the same 5-min candle, count it as a stop</label>
+      {!s.noTgt && <label className="rtCheck"><input type="checkbox" checked={s.worst} onChange={(e) => set("worst")(e.target.checked)} /> If stop and target fall in the same 5-min candle, count it as a stop</label>}
       <div className="rtRule">{ruleText(s)}</div>
 
       <h4>Money</h4>
