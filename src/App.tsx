@@ -1733,7 +1733,7 @@ function LiveTradersCount() {
   return <div className="liveCount heroReveal heroReveal-3"><span className="liveCountDot" /> {n.toLocaleString("en-IN")} traders practised on PaperRally this week</div>;
 }
 
-const PRO_FEATURES = ["Limit & stop-loss orders", "RSI, MACD and every chart timeframe", "Options chain with Greeks", "Strategy builder, payoff charts & backtest", "Target orders", "Search & add any NSE/BSE stock", "Price alerts with phone notifications", "News tab", "Trade history CSV export"];
+const PRO_FEATURES = ["Rule tester: test any strategy on real past candles", "Limit & stop-loss orders", "RSI, MACD and every chart timeframe", "Options chain with Greeks", "Strategy builder, payoff charts & backtest", "Target orders", "Search & add any NSE/BSE stock", "Price alerts with phone notifications", "News tab", "Trade history CSV export"];
 const FREE_FEATURES = ["₹10,00,000 virtual cash", "NSE & BSE market prices", "Market orders & positions", "Replay any recent trading day", "Performance stats, journal & leaderboard", "Learn section (English, हिंदी, ಕನ್ನಡ)"];
 
 function LandingPage({ themeIdx, onEnter: onEnterRaw }) {
@@ -1750,6 +1750,10 @@ function LandingPage({ themeIdx, onEnter: onEnterRaw }) {
   // Temporary: Google's sign-in screen still shows our old name until Google approves the new branding.
   const [nameFlash, setNameFlash] = useState(() => { try { return localStorage.getItem("pr_name_flash_closed") !== "1"; } catch { return true; } });
   const closeNameFlash = () => { setNameFlash(false); try { localStorage.setItem("pr_name_flash_closed", "1"); } catch {} };
+  // Pro flash: highlights the Rule tester. Closing it hides it for this visit only.
+  const [proFlash, setProFlash] = useState(() => { try { return sessionStorage.getItem("pr_pro_flash_closed") !== "1"; } catch { return true; } });
+  const closeProFlash = () => { setProFlash(false); try { sessionStorage.setItem("pr_pro_flash_closed", "1"); } catch {} track("pro_flash_close"); };
+  const proFlashGo = () => { track("pro_flash_click"); onEnter("register"); };
   const [marketNow] = useState(() => getMarketStatus());
   const [lang, setLangState] = useState(() => loadLang());
   const setLang = (code) => { setLangState(code); saveLang(code); };
@@ -1783,6 +1787,20 @@ function LandingPage({ themeIdx, onEnter: onEnterRaw }) {
       <style>{CSS}</style>
 
       <LiveTicker />
+      {proFlash && (
+        <div className="proFlash" role="region" aria-label="New in Pro: Rule tester">
+          <button type="button" className="proFlashBody" onClick={proFlashGo}>
+            <span className="proFlashBadge"><FlaskConical size={13} /> NEW IN PRO</span>
+            <span className="proFlashText">
+              <b>Rule tester</b>
+              <span className="proFlashLong"> — would your strategy have made money? Test any rule, even one from a YouTube video, on real past candles in seconds.</span>
+              <span className="proFlashShort"> — test any strategy on real past candles.</span>
+            </span>
+            <span className="proFlashCta">Try Pro free for 7 days →</span>
+          </button>
+          <button type="button" className="proFlashClose" onClick={closeProFlash} aria-label="Close message">×</button>
+        </div>
+      )}
       {nameFlash && (
         <div className="nameFlash" role="status">
           <span>📢 <b>PaperRally</b> was earlier called <b>Winbannu</b>. If Google sign-in shows “winbannu”, that's us — the name is being updated.</span>
@@ -7351,6 +7369,20 @@ const CSS = `
 .landingWrap .landingNav { z-index: 30; }
 .nameFlash { position: relative; z-index: 31; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 40px 8px 16px; font-size: 12.5px; line-height: 1.4; text-align: center; color: #1b1300; background: #ffd666; animation: nameFlashIn .5s ease-out; }
 .nameFlashClose { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: 0; font-size: 18px; line-height: 1; cursor: pointer; color: #1b1300; padding: 4px 6px; }
+.proFlash { position: relative; z-index: 32; overflow: hidden; color: #1b1300; background: linear-gradient(90deg, #ffb020, #ffd666 45%, #ff9f43); animation: nameFlashIn .5s ease-out, proFlashGlow 2.4s ease-in-out infinite; }
+.proFlash::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255,255,255,.65), transparent); transform: skewX(-20deg); animation: proFlashShine 3.2s ease-in-out infinite; }
+.proFlashBody { all: unset; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; width: 100%; padding: 10px 44px 10px 16px; font-family: Inter, sans-serif; font-size: 13.5px; line-height: 1.4; text-align: center; cursor: pointer; }
+.proFlashBody:focus-visible { outline: 2px solid #1b1300; outline-offset: -4px; }
+.proFlashBadge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px; background: #1b1300; color: #ffd666; font-size: 11px; font-weight: 800; letter-spacing: .6px; animation: proFlashPulse 1.6s ease-in-out infinite; }
+.proFlashShort { display: none; }
+.proFlashCta { display: inline-flex; padding: 5px 12px; border-radius: 8px; background: #1b1300; color: #fff; font-weight: 700; font-size: 12.5px; white-space: nowrap; transition: transform .15s ease; }
+.proFlashBody:hover .proFlashCta { transform: translateX(3px); }
+.proFlashClose { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 1; background: none; border: 0; font-size: 20px; line-height: 1; cursor: pointer; color: #1b1300; padding: 4px 6px; }
+@keyframes proFlashShine { 0% { left: -40%; } 55%, 100% { left: 120%; } }
+@keyframes proFlashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes proFlashGlow { 0%, 100% { box-shadow: 0 0 0 rgba(255,176,32,0); } 50% { box-shadow: 0 4px 22px rgba(255,176,32,.55); } }
+@media (max-width: 640px) { .proFlashLong { display: none; } .proFlashShort { display: inline; } .proFlashBody { font-size: 12.5px; } }
+@media (prefers-reduced-motion: reduce) { .proFlash, .proFlashBadge { animation: none; } .proFlash::after { display: none; } }
 @keyframes nameFlashIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 html { scroll-behavior: smooth; }
 #features, #how-it-works, #replay, #faq { scroll-margin-top: 20px; }
