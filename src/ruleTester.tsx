@@ -399,6 +399,14 @@ export function RuleTester({ api }) {
   const curStop = eff(s).stop;
   const stopOpts = [["orb", "Other side of 1st candle"], ["orbmid", "Middle of 1st candle"], ["signal", "Low / high of the entry candle"], ["swing", "Low / high of last N candles"], ["atr", "ATR × multiple"], ["points", "Fixed points"], ["pct", "Fixed %"]].filter(([v]) => s.setup === "orb" || !ORB_STOPS.includes(v));
 
+  if (api.needsBroker) return (
+    <div className="rtGate">
+      <h4 style={{ marginTop: 0 }}>Connect your discount broker to use the Rule tester</h4>
+      <p className="stratDesc">The Rule tester checks your rule on months of real past 5-minute candles, so it needs your own free broker connection, the same as Replay. You're on the practice market now.</p>
+      <p className="stratDesc dim">Works with Angel One, FYERS, Upstox, Kotak Neo, ICICI Direct and Shoonya. Their market-data APIs are free, and setup takes about 5 minutes. Your practice trades stay as they are.</p>
+      <a className="btn btnBull" href="/?connect=1" onClick={() => track("rule_tester_connect_click")}>Connect your broker</a>
+    </div>
+  );
   return (
     <div>
       <p className="stratDesc dim">Write an intraday rule and see how it would have done on every day, using real 5-minute candles from your broker. Then open any single day to see whether the stop or the target came first.</p>
