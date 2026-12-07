@@ -209,6 +209,8 @@ function optionPremiumNow(pos, quotes, instruments) {
 }
 // A stop-loss on a long option fires when premium falls to/below it; on a short option, when premium rises to/above it.
 const stopLossHit = (pos, premium) => (isShort(pos) ? premium >= pos.stopLoss : premium <= pos.stopLoss);
+// A target on a long option fires when premium rises to/above it; on a short option, when premium falls to/below it.
+const targetHit = (pos, premium) => (isShort(pos) ? premium <= pos.target : premium >= pos.target);
 
 function blackScholes(S, K, T, r, sigma, type) {
   T = Math.max(T, 1 / (365 * 24 * 60)); // floor at 1 minute so expiry-day premiums keep decaying to the close
@@ -2538,6 +2540,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const [editPrice, setEditPrice] = useState("");
   const [slEditing, setSlEditing] = useState(null); // option position whose stop-loss is being set
   const [slInput, setSlInput] = useState("");
+  const [tgtInput, setTgtInput] = useState("");
   const [pickingPriceFromChart, setPickingPriceFromChart] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -3821,7 +3824,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
 
   // One option-order path for the order ticket and the pop-out chart window.
   // t = { symbol, type: "call" | "put", strike, expiry (ms) }; mode = buy | sell | short | cover.
-  const executeOptionOrder = (t, mode, qtyIn, stopLoss = null, prod = productRef.current) => {
+  const executeOptionOrder = (t, mode, qtyIn, stopLoss = null, prod = productRef.current, target = null) => {
     if (!marketStatus.isOpen) return { ok: false, closed: true, msg: replayActive ? "This replay day has ended — press Restart day to trade it again" : "Market is closed — orders can only be placed 9:15 AM–3:30 PM, Mon–Fri" };
     const qty = Math.floor(Number(qtyIn));
     if (!t || !(qty > 0)) return { ok: false, msg: "Enter a valid number of lots" };
@@ -3859,12 +3862,12 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
         if (existing) {
           const totalQty = existing.qty + qty;
           const avgPremium = (existing.avgPremium * existing.qty + price * qty) / totalQty;
-          return prev.map((p) => (longKey(p) ? { ...p, qty: totalQty, avgPremium, stopLoss: stopLoss ?? p.stopLoss ?? null } : p));
+          return prev.map((p) => (longKey(p) ? { ...p, qty: totalQty, avgPremium, stopLoss: stopLoss ?? p.stopLoss ?? null, target: target ?? p.target ?? null } : p));
         }
-        return [...prev, { id: uid(), symbol: ticket.symbol, type: ticket.type, strike: ticket.strike, expiry: ticket.expiry, qty, avgPremium: price, lotBased: true, lot, side: "long", stopLoss, ...prodFields }];
+        return [...prev, { id: uid(), symbol: ticket.symbol, type: ticket.type, strike: ticket.strike, expiry: ticket.expiry, qty, avgPremium: price, lotBased: true, lot, side: "long", stopLoss, target, ...prodFields }];
       });
       logTrade(`BTO ${plural} ${label} @ ${fmtMoney(price)}${tagTxt}`, -premiumTotal);
-      return { ok: true, kind: "bull", msg: `Bought ${plural} ${label}${stopLoss ? ` · SL ${fmtMoney(stopLoss)}` : ""}` };
+      return { ok: true, kind: "bull", msg: `Bought ${plural} ${label}${stopLoss ? ` · SL ${fmtMoney(stopLoss)}` : ""}${target ? ` · target ${fmtMoney(target)}` : ""}` };
     } else if (mode === "sell") {
       const existing = optionPositions.find(longKey);
       const held = existing?.qty ?? 0;
@@ -3882,12 +3885,12 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
         if (existing) {
           const totalQty = existing.qty + qty;
           const avgPremium = (existing.avgPremium * existing.qty + price * qty) / totalQty;
-          return prev.map((p) => (shortKey(p) ? { ...p, qty: totalQty, avgPremium, margin: (p.margin || 0) + marginNeeded, stopLoss: stopLoss ?? p.stopLoss ?? null } : p));
+          return prev.map((p) => (shortKey(p) ? { ...p, qty: totalQty, avgPremium, margin: (p.margin || 0) + marginNeeded, stopLoss: stopLoss ?? p.stopLoss ?? null, target: target ?? p.target ?? null } : p));
         }
-        return [...prev, { id: uid(), symbol: ticket.symbol, type: ticket.type, strike: ticket.strike, expiry: ticket.expiry, qty, avgPremium: price, lotBased: true, lot, side: "short", margin: marginNeeded, stopLoss, ...prodFields }];
+        return [...prev, { id: uid(), symbol: ticket.symbol, type: ticket.type, strike: ticket.strike, expiry: ticket.expiry, qty, avgPremium: price, lotBased: true, lot, side: "short", margin: marginNeeded, stopLoss, target, ...prodFields }];
       });
       logTrade(`STO ${plural} ${label} @ ${fmtMoney(price)}${tagTxt} (margin ${fmtMoney(marginNeeded, 0)} blocked)`, premiumTotal);
-      return { ok: true, kind: "bear", msg: `Shorted ${plural} ${label} — margin ${fmtMoney(marginNeeded, 0)} blocked${stopLoss ? ` · SL ${fmtMoney(stopLoss)}` : ""}` };
+      return { ok: true, kind: "bear", msg: `Shorted ${plural} ${label} — margin ${fmtMoney(marginNeeded, 0)} blocked${stopLoss ? ` · SL ${fmtMoney(stopLoss)}` : ""}${target ? ` · target ${fmtMoney(target)}` : ""}` };
     } else if (mode === "cover") {
       const existing = optionPositions.find(shortKey);
       const held = existing?.qty ?? 0;
@@ -3927,9 +3930,9 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const executeOptionOrderRef = useRef(executeOptionOrder);
   executeOptionOrderRef.current = executeOptionOrder;
 
-  const placeOptionOrder = (mode, qty, stopLoss = null) => {
+  const placeOptionOrder = (mode, qty, stopLoss = null, target = null) => {
     if (!ticket || qty <= 0) { if (!marketStatus.isOpen) setTicket(null); return; }
-    const r = executeOptionOrder(ticket, mode, qty, stopLoss);
+    const r = executeOptionOrder(ticket, mode, qty, stopLoss, undefined, target);
     showToast(r.msg, r.ok ? r.kind : "bear");
     if (r.ok || r.closed) setTicket(null);
   };
@@ -3946,7 +3949,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     setCash((c) => c + (short ? (pos.margin || 0) - total : total));
     setOptionPositions((prev) => prev.filter((p) => p.id !== pos.id));
     logTrade(`${reason ? `${reason} ` : ""}${short ? "BTC" : "STC"} ${pos.qty}x ${pos.type.toUpperCase()} ${displayTicker(pos.symbol)} ${pos.strike} @ ${fmtMoney(price)}`, short ? -total : total, (short ? pos.avgPremium - price : price - pos.avgPremium) * posMultiplier(pos) * pos.qty);
-    showToast(reason ? `${reason}: ${pos.type === "call" ? "C" : "P"} ${displayTicker(pos.symbol)} ${pos.strike} closed @ ${fmtMoney(price)}` : "Position closed", "bear");
+    showToast(reason ? `${reason}: ${pos.type === "call" ? "C" : "P"} ${displayTicker(pos.symbol)} ${pos.strike} closed @ ${fmtMoney(price)}` : "Position closed", reason === "Target hit" ? "bull" : "bear");
     if (reason) notify(`${reason}: ${displayTicker(pos.symbol)} ${pos.strike} ${pos.type.toUpperCase()}`, `Closed @ ${fmtMoney(price)}`, { tag: `sl-${pos.id}` });
   };
 
@@ -3967,35 +3970,44 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     // default suggestion: 30% against the entry premium
     const suggested = pos.stopLoss ?? (isShort(pos) ? pos.avgPremium * 1.3 : pos.avgPremium * 0.7);
     setSlInput(String(+suggested.toFixed(2)));
+    setTgtInput(pos.target ? String(pos.target) : "");
     setSlEditing({ ...pos, nowPremium: now });
   };
   const saveStopLoss = () => {
-    const v = parseFloat(slInput);
-    if (!v || v <= 0) return showToast("Enter a valid stop-loss premium", "bear");
-    const now = slEditing.nowPremium;
-    if (now != null && (isShort(slEditing) ? v <= now : v >= now)) {
-      return showToast(isShort(slEditing) ? `For a short option the stop-loss must be above the current premium (${fmtMoney(now)})` : `Stop-loss must be below the current premium (${fmtMoney(now)})`, "bear");
+    const v = slInput === "" ? null : parseFloat(slInput);
+    const tg = tgtInput === "" ? null : parseFloat(tgtInput);
+    if (v != null && !(v > 0)) return showToast("Enter a valid stop-loss premium", "bear");
+    if (tg != null && !(tg > 0)) return showToast("Enter a valid target premium", "bear");
+    if (v == null && tg == null) return showToast("Enter a stop-loss, a target or both", "bear");
+    const now = slEditing.nowPremium, short = isShort(slEditing);
+    if (v != null && now != null && (short ? v <= now : v >= now)) {
+      return showToast(short ? `For a short option the stop-loss must be above the current premium (${fmtMoney(now)})` : `Stop-loss must be below the current premium (${fmtMoney(now)})`, "bear");
     }
-    setOptionPositions((prev) => prev.map((p) => (p.id === slEditing.id ? { ...p, stopLoss: +v.toFixed(2) } : p)));
+    if (tg != null && now != null && (short ? tg >= now : tg <= now)) {
+      return showToast(short ? `For a short option the target must be below the current premium (${fmtMoney(now)})` : `Target must be above the current premium (${fmtMoney(now)})`, "bear");
+    }
+    setOptionPositions((prev) => prev.map((p) => (p.id === slEditing.id ? { ...p, stopLoss: v != null ? +v.toFixed(2) : null, target: tg != null ? +tg.toFixed(2) : null } : p)));
     setSlEditing(null);
-    showToast(`Stop-loss set at ${fmtMoney(v)}`, "bull");
+    showToast([v != null && `Stop-loss ${fmtMoney(v)}`, tg != null && `target ${fmtMoney(tg)}`].filter(Boolean).join(" · ") + " set", "bull");
   };
   const removeStopLoss = (id) => {
-    setOptionPositions((prev) => prev.map((p) => (p.id === id ? { ...p, stopLoss: null } : p)));
+    setOptionPositions((prev) => prev.map((p) => (p.id === id ? { ...p, stopLoss: null, target: null } : p)));
     setSlEditing(null);
-    showToast("Stop-loss removed", "bear");
+    showToast("Stop-loss and target removed", "bear");
   };
 
   // Close any option position whose stop-loss has been hit, each time prices update.
   const slFiredRef = useRef(new Set());
   useEffect(() => {
     optionPositions.forEach((p) => {
-      if (!p.stopLoss || slFiredRef.current.has(p.id)) return;
+      if ((!p.stopLoss && !p.target) || slFiredRef.current.has(p.id)) return;
       if (realPremium(p) == null && !quotes[p.symbol]?.live) return; // wait for a live price, not the placeholder
       const prem = optionPremiumNow(p, quotes, allInstruments);
-      if (prem == null || !stopLossHit(p, prem)) return;
+      if (prem == null) return;
+      const why = p.stopLoss && stopLossHit(p, prem) ? "SL hit" : p.target && targetHit(p, prem) ? "Target hit" : null;
+      if (!why) return;
       slFiredRef.current.add(p.id);
-      closeOptionPosition(p, prem, "SL hit");
+      closeOptionPosition(p, prem, why);
     });
   }, [quotes, optTick]);
 
@@ -5081,6 +5093,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                               <b className={`mono ${pnl >= 0 ? "bull" : "bear"}`}>{pnl >= 0 ? "+" : ""}{fmtMoney(pnl)}</b>
                               <span className={`optPnlPct mono ${pnl >= 0 ? "bull" : "bear"}`}>{pnlPct >= 0 ? "+" : ""}{pnlPct.toFixed(1)}% of premium</span>
                               {p.stopLoss ? <span className="slTag">SL {fmtMoney(p.stopLoss)}</span> : null}
+                              {p.target ? <span className="slTag tgtTag">Target {fmtMoney(p.target)}</span> : null}
                             </div>
                           </div>
                           <dl className="optStats">
@@ -5093,7 +5106,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                           <div className="optActions">
                             <div className="optActionsLeft">
                               <button className="posBtn" onClick={() => { setSelected(p.symbol); setTab("trade"); }}><LineChart size={14} /> Chart</button>
-                              <button className="posBtn" onClick={() => openStopLossEditor(p)}><Crosshair size={14} /> {p.stopLoss ? "Edit stop-loss" : "Set stop-loss"}</button>
+                              <button className="posBtn" onClick={() => openStopLossEditor(p)}><Crosshair size={14} /> {p.stopLoss || p.target ? "Edit stop-loss / target" : "Set stop-loss / target"}</button>
                             </div>
                             <button className="posBtn posBtnExit" onClick={() => requestClose("option", p)}>{short ? "Cover position" : "Close position"}</button>
                           </div>
@@ -5188,13 +5201,13 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                   </tbody>
                 </table>
               )}
-              {optionPositions.some((p) => p.stopLoss) && (
+              {optionPositions.some((p) => p.stopLoss || p.target) && (
                 <>
-                  <h3 className="mt">Option Stop-Losses</h3>
+                  <h3 className="mt">Option Stop-Losses &amp; Targets</h3>
                   <table className="posTable">
-                    <thead><tr><th>Contract</th><th>Side</th><th>Lots</th><th>Entry</th><th>Now</th><th>Stop-Loss</th><th></th></tr></thead>
+                    <thead><tr><th>Contract</th><th>Side</th><th>Lots</th><th>Entry</th><th>Now</th><th>Stop-Loss</th><th>Target</th><th></th></tr></thead>
                     <tbody>
-                      {optionPositions.filter((p) => p.stopLoss).map((p) => {
+                      {optionPositions.filter((p) => p.stopLoss || p.target).map((p) => {
                         const now = optionPremiumNow(p, quotes, allInstruments);
                         return (
                           <tr key={p.id}>
@@ -5203,10 +5216,11 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                             <td className="mono">{p.qty}</td>
                             <td className="mono">{fmtMoney(p.avgPremium)}</td>
                             <td className="mono">{now != null ? fmtMoney(now) : "—"}</td>
-                            <td className="mono bear">{fmtMoney(p.stopLoss)}</td>
+                            <td className="mono bear">{p.stopLoss ? fmtMoney(p.stopLoss) : "—"}</td>
+                            <td className="mono bull">{p.target ? fmtMoney(p.target) : "—"}</td>
                             <td className="orderRowActions">
                               <button className="closeBtn" onClick={() => openStopLossEditor(p)}>Edit</button>
-                              <button className="closeBtn" onClick={() => removeStopLoss(p.id)} aria-label="Remove stop-loss"><Trash2 size={12} /></button>
+                              <button className="closeBtn" onClick={() => removeStopLoss(p.id)} aria-label="Remove stop-loss and target"><Trash2 size={12} /></button>
                             </td>
                           </tr>
                         );
@@ -5473,19 +5487,26 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
       {slEditing && (
         <div className="modalOverlay" onClick={() => setSlEditing(null)}>
           <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <h3>Stop-Loss</h3>
+            <h3>Stop-Loss &amp; Target</h3>
             <p className="mono">{isShort(slEditing) ? "SHORT " : ""}{slEditing.type === "call" ? "C" : "P"} {displayTicker(slEditing.symbol)} {slEditing.strike} {fmtDate(new Date(slEditing.expiry))} · {slEditing.qty} lot{slEditing.qty > 1 ? "s" : ""}</p>
             <div className="orderHint dim mono">Entry {fmtMoney(slEditing.avgPremium)} · Now {slEditing.nowPremium != null ? fmtMoney(slEditing.nowPremium) : "—"}</div>
             <div className="orderRow">
               <label>Stop-loss premium</label>
-              <input type="number" min="0" step="0.05" className="qtyInput mono" value={slInput} onChange={(e) => setSlInput(e.target.value)} autoFocus />
+              <input type="number" min="0" step="0.05" className="qtyInput mono" placeholder="none" value={slInput} onChange={(e) => setSlInput(e.target.value)} autoFocus />
             </div>
             {parseFloat(slInput) > 0 && (
               <div className="orderEst mono">Loss if hit ≈ <span className="bear">{fmtMoney(Math.abs((isShort(slEditing) ? parseFloat(slInput) - slEditing.avgPremium : slEditing.avgPremium - parseFloat(slInput)) * posMultiplier(slEditing) * slEditing.qty))}</span></div>
             )}
-            <div className="orderHint dim">{isShort(slEditing) ? "The whole position is bought back automatically if the premium rises to this level." : "The whole position is sold automatically if the premium falls to this level."}</div>
+            <div className="orderRow">
+              <label>Target premium <span className="dim">(optional)</span></label>
+              <input type="number" min="0" step="0.05" className="qtyInput mono" placeholder={(() => { const s = parseFloat(slInput), e = slEditing.avgPremium; return s > 0 ? `1:2 ≈ ${(e + 2 * (e - s)).toFixed(2)}` : "none"; })()} value={tgtInput} onChange={(e) => setTgtInput(e.target.value)} />
+            </div>
+            {parseFloat(tgtInput) > 0 && (
+              <div className="orderEst mono">Profit if hit ≈ <span className="bull">{fmtMoney(Math.abs((isShort(slEditing) ? slEditing.avgPremium - parseFloat(tgtInput) : parseFloat(tgtInput) - slEditing.avgPremium) * posMultiplier(slEditing) * slEditing.qty))}</span></div>
+            )}
+            <div className="orderHint dim">{isShort(slEditing) ? "The whole position is bought back automatically if the premium rises to the stop-loss or falls to the target." : "The whole position is sold automatically if the premium falls to the stop-loss or rises to the target."}</div>
             <div className="modalBtns">
-              {slEditing.stopLoss ? <button className="btn btnGhost" onClick={() => removeStopLoss(slEditing.id)}>Remove</button> : null}
+              {slEditing.stopLoss || slEditing.target ? <button className="btn btnGhost" onClick={() => removeStopLoss(slEditing.id)}>Remove both</button> : null}
               <button className="btn btnGhost" onClick={() => setSlEditing(null)}>Cancel</button>
               <button className="btn btnBull" onClick={saveStopLoss}>Save</button>
             </div>
@@ -5796,6 +5817,7 @@ export function ProductToggle({ product, onChange, kind }) {
 function OptionTicket({ ticket, quotes, instruments, onClose, onSubmit, heldQty, shortQty, marketOpen, isPro, onUpgrade, product, onProduct }) {
   const [qty, setQty] = useState(1);
   const [sl, setSl] = useState("");
+  const [tgt, setTgt] = useState("");
   const [slErr, setSlErr] = useState("");
   const alertSl = (msg) => setSlErr(msg);
   const spot = quotes[ticket.symbol]?.price ?? 0;
@@ -5852,6 +5874,14 @@ function OptionTicket({ ticket, quotes, instruments, onClose, onSubmit, heldQty,
             <button className="btn btnGhost" onClick={onUpgrade}><Lock size={12} /> Pro</button>
           )}
         </div>
+        <div className="orderRow">
+          <label>Target premium <span className="dim">(optional)</span></label>
+          {isPro ? (
+            <input type="number" min="0" step="0.05" className="qtyInput mono" placeholder={`e.g. ${(greeks.price * 1.6).toFixed(2)}`} value={tgt} onChange={(e) => { setTgt(e.target.value); setSlErr(""); }} />
+          ) : (
+            <button className="btn btnGhost" onClick={onUpgrade}><Lock size={12} /> Pro</button>
+          )}
+        </div>
         {slErr && <div className="orderHint bear" style={{ marginTop: "-8px" }}>{slErr}</div>}
         {(() => {
           const v = parseFloat(sl);
@@ -5864,18 +5894,20 @@ function OptionTicket({ ticket, quotes, instruments, onClose, onSubmit, heldQty,
         <div className="ticketSection dim">Buy (long)</div>
         <div className="orderBtns">
           <button className="btn btnBull" disabled={!marketOpen} onClick={() => {
-            const v = parseFloat(sl);
+            const v = parseFloat(sl), tg = parseFloat(tgt);
             if (v > 0 && v >= greeks.price) return alertSl(`For a buy, stop-loss must be below the premium (${fmtMoney(greeks.price)})`);
-            onSubmit("buy", qty, v > 0 ? +v.toFixed(2) : null);
+            if (tg > 0 && tg <= greeks.price) return alertSl(`For a buy, the target must be above the premium (${fmtMoney(greeks.price)})`);
+            onSubmit("buy", qty, v > 0 ? +v.toFixed(2) : null, tg > 0 ? +tg.toFixed(2) : null);
           }}>Buy to Open</button>
           <button className="btn btnGhost" disabled={!marketOpen || heldQty === 0} onClick={() => onSubmit("sell", qty)}>Sell to Close</button>
         </div>
         <div className="ticketSection dim">Sell (short / option writing)</div>
         <div className="orderBtns">
           <button className="btn btnBear" disabled={!marketOpen} onClick={() => {
-            const v = parseFloat(sl);
+            const v = parseFloat(sl), tg = parseFloat(tgt);
             if (v > 0 && v <= greeks.price) return alertSl(`For Sell to Open, stop-loss must be above the premium (${fmtMoney(greeks.price)})`);
-            onSubmit("short", qty, v > 0 ? +v.toFixed(2) : null);
+            if (tg > 0 && tg >= greeks.price) return alertSl(`For Sell to Open, the target must be below the premium (${fmtMoney(greeks.price)})`);
+            onSubmit("short", qty, v > 0 ? +v.toFixed(2) : null, tg > 0 ? +tg.toFixed(2) : null);
           }}>Sell to Open</button>
           <button className="btn btnGhost" disabled={!marketOpen || shortQty === 0} onClick={() => onSubmit("cover", qty)}>Buy to Close</button>
         </div>
@@ -8047,6 +8079,7 @@ a.resetBtn { text-decoration: none; }
 .rtCanvas { display: block; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .rtDayBar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rtDayBar select { width: auto !important; min-width: 140px; }
+.tgtTag { color: var(--bull); }
 .rtVerdict { font-size: 16px; font-weight: 600; margin: 10px 0 8px; }
 .rtFlash { position: sticky; bottom: 8px; z-index: 5; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,0.18); animation: rtFlashIn 0.9s ease-out; }
 .rtFlash.up { border-color: color-mix(in srgb, var(--bull) 55%, transparent); --flash: var(--bull); }
