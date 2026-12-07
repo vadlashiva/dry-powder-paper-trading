@@ -57,7 +57,20 @@ function inTurn(group, gapMs, job) {
   return run;
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Angel One answers "too many requests" with HTTP 403 or 429 (often not JSON). Wait and try again.
 async function call(path, body, method = "POST") {
+  for (let attempt = 0; ; attempt++) {
+    try { return await callOnce(path, body, method); }
+    catch (e) {
+      if (!e.rateLimited || attempt >= 4) throw e.rateLimited ? new Error("Angel One is busy (too many requests) — wait a few seconds and try again") : e;
+      await sleep(1200 * (attempt + 1));
+    }
+  }
+}
+
+async function callOnce(path, body, method) {
   if (!READ_ONLY_PATHS.has(path)) throw new Error("This request is not allowed");
   const session = getSession();
   if (!session) throw new Error("Angel One is not connected");
@@ -71,7 +84,13 @@ async function call(path, body, method = "POST") {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const json = await res.json().catch(() => ({}));
+  const text = await res.text().catch(() => "");
+  let json = {};
+  try { json = JSON.parse(text); } catch { /* not JSON */ }
+  if (res.status === 429 || (res.status === 403 && /rate|exceed|too many/i.test(text + (json.message || "")))
+      || (res.status === 403 && !json.errorCode && !json.errorcode)) {
+    const err = new Error("Angel One rate limit"); err.rateLimited = true; throw err;
+  }
   if (json.errorCode === "AG8001" || json.errorcode === "AG8001" || json.errorCode === "AG8002" || json.errorcode === "AG8002") {
     clearConnection();
     window.dispatchEvent(new Event("pr-broker-expired"));
@@ -222,7 +241,7 @@ const stamp = (ms) => new Date(ms + IST_MS).toISOString().slice(0, 16).replace("
 
 export async function fetchCandles({ symbol, interval, fromMs, toMs }) {
   const [exchange, symboltoken] = await tokenFor(symbol);
-  const rows = (await inTurn("candles", 400, () => call("/historical/v1/getCandleData", {
+  const rows = (await inTurn("candles", 1000, () => call("/historical/v1/getCandleData", {
     exchange, symboltoken, interval: INTERVALS[interval] || "FIVE_MINUTE", fromdate: stamp(fromMs), todate: stamp(toMs),
   }))) || [];
   return rows.map(([t, o, h, l, c]) => ({ t: Math.floor(Date.parse(t) / 1000), o, h, l, c }));
