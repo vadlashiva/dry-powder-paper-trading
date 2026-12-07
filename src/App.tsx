@@ -6753,7 +6753,8 @@ const CSS = `
 .wlHead { display: flex; align-items: center; justify-content: space-between; padding: 0 14px 8px; font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.6px; }
 .liveDot { color: var(--bull); }
 .liveDotOff { color: var(--text-dim); }
-.wlList { overflow-y: auto; flex: 1; }
+/* the list grows to full length so the page itself scrolls (no inner scroll box) */
+.wlList { flex: 1; }
 .wlEmpty { padding: 26px 16px; font-size: 12.5px; text-align: center; line-height: 1.5; }
 .wlRemoteLabel { padding: 10px 14px 6px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px; }
 .wlRowAdd { border-left: 3px solid var(--accent); }
@@ -7542,7 +7543,7 @@ html, body { overflow-x: clip; }
 
 @media (max-width: 900px) {
   .body { flex-direction: column; }
-  .watchlist { width: 100%; max-height: 260px; }
+  .watchlist { width: 100%; }
   .tradeGrid { grid-template-columns: 1fr; }
 }
 
