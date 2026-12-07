@@ -502,6 +502,14 @@ export function RuleTester({ api }) {
       <label className="rtCheck"><input type="checkbox" checked={s.noTgt} onChange={(e) => set("noTgt")(e.target.checked)} /> No target: hold until the stop or the exit time</label>
       {!s.noTgt && <label className="rtCheck"><input type="checkbox" checked={s.worst} onChange={(e) => set("worst")(e.target.checked)} /> If stop and target fall in the same 5-min candle, count it as a stop</label>}
       <div className="rtRule">{ruleText(s)}</div>
+      {days && st && <div key={`${st.n}|${st.wins}|${fmt(st.tot, 1)}|${cs ? Math.round(cs.net) : ""}`} className={`rtFlash ${st.n ? (st.tot >= 0 ? "up" : "down") : ""}`} role="status" aria-live="polite">
+        {st.n ? <>
+          <div><span className="dim">Trades</span><b>{st.n}</b><small className="dim">{days.length} days</small></div>
+          <div><span className="dim">Win rate</span><b>{fmt(st.win * 100, 0)}%</b><small className="dim">{st.wins} won · {st.n - st.wins} lost</small></div>
+          <div><span className="dim">Profit</span><b className={tone(st.tot)}>{plus(st.tot, 0)} pts</b><small className="dim">avg {plus(st.tot / st.n, 1)} / trade</small></div>
+          <div><span className="dim">{opt ? "₹ after charges" : `₹ (${lots} lot${lots > 1 ? "s" : ""})`}</span><b className={tone(cs ? cs.net : st.tot)}>{cs ? sinr(cs.net) : plus(st.tot * lot * lots, 0)}</b>{cs && <small className="dim">{cs.net >= 0 ? "+" : "−"}{fmt(Math.abs(cs.ret), 1)}% of capital</small>}</div>
+        </> : <div><b>No trades</b><small className="dim">nothing met these rules on {days.length} days</small></div>}
+      </div>}
 
       <h4>Money</h4>
       <div className="rtLabel">Trade it as</div>
