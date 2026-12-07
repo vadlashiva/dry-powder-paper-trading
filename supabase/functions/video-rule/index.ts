@@ -4,7 +4,7 @@
 //
 // Secrets (Supabase → Edge Functions → Secrets):
 //   GEMINI_API_KEY   — free key from https://aistudio.google.com/apikey
-// Optional: GEMINI_MODEL (default gemini-2.5-flash), VIDEO_FREE_PER_DAY (3), VIDEO_PRO_PER_DAY (20)
+// Optional: GEMINI_MODEL (default gemini-3.5-flash-lite), VIDEO_FREE_PER_DAY (3), VIDEO_PRO_PER_DAY (20)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, json } from "../_shared/cors.ts";
 
@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
   const used = use?.count ?? 0;
   if (used >= limit) return json({ error: pro ? `You've read ${limit} videos today. Try again tomorrow.` : `Free accounts can read ${limit} new videos a day. Go Pro for ${Number(Deno.env.get("VIDEO_PRO_PER_DAY") ?? 20)} a day, or try again tomorrow.`, limit: true }, 429);
 
-  const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
+  const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
