@@ -1311,6 +1311,7 @@ async function fetchSymbolNews(query) {
 }
 
 const LANDING_FEATURES = [
+  { icon: PlayCircle, title: "Check Any YouTube Strategy", desc: "Paste a YouTube trading video. PaperRally pulls out its rule, tests it on months of real NIFTY, BANKNIFTY or SENSEX candles from your own broker, and shows the real win rate next to what the video claimed." },
   { icon: Activity, title: "Real Prices or a Practice Market", desc: "Connect your own Angel One, FYERS or Upstox account for real prices straight from your broker. No broker yet? Start at once on the Practice market with simulated prices. Either way you trade ₹10,00,000 of virtual cash and your real money is never touched." },
   { icon: Layers, title: "Options Chain With Real Premiums", desc: "NIFTY, BANKNIFTY and SENSEX options at their last traded premiums, with Delta, Gamma, Theta, Vega and IV on every strike and expiry." },
   { icon: TrendingDown, title: "Option Writing, With Margin", desc: "Sell calls and puts the way real writers do — premium credited, margin blocked — and see why the risk on that side is so different." },
@@ -1326,6 +1327,7 @@ const LANDING_FEATURES = [
 ];
 
 const WHATS_NEW = [
+  { icon: PlayCircle, title: "Does that YouTube strategy really work?", desc: "Paste the link of any trading video. We pull out the rule, test it on months of real past candles and put the real win rate next to the video's claim.", tag: "New" },
   { icon: FlaskConical, title: "Rule tester: would your idea have worked?", desc: "Pick a rule like the 15-minute opening-candle breakout and test it on past days in seconds — win rate, total profit and each trade, across timeframes.", tag: "New" },
   { icon: Play, title: "Trade any time — even after hours", desc: "Market closed? Jump into the last trading session from its 9:15 AM open and trade it as if it's live. Evenings and weekends count too.", tag: "Practise now" },
   { icon: Maximize2, title: "Pop-out trading window", desc: "A big full-day chart in its own window, with shares and options — calls, puts, any expiry and strike — traded right next to it.", tag: "Shares + options" },
@@ -1851,7 +1853,7 @@ function LandingPage({ themeIdx, onEnter: onEnterRaw }) {
             Practise any time: during market hours live, and after hours, at night or on weekends by replaying a real trading day.
           </p>
           <div className="heroTrust heroReveal heroReveal-3">
-            <span>Practise any time, 24×7</span><span>No broker? Start on the Practice market</span><span>Real prices with your Angel One, FYERS or Upstox</span><span>Your real money is never touched</span>
+            <span>Check any YouTube strategy on real past prices</span><span>Practise any time, 24×7</span><span>No broker? Start on the Practice market</span><span>Real prices with your Angel One, FYERS or Upstox</span><span>Your real money is never touched</span>
           </div>
           <LiveTradersCount />
           {!marketNow.isOpen && (
@@ -1889,6 +1891,40 @@ function LandingPage({ themeIdx, onEnter: onEnterRaw }) {
             <a href="#features" className="heroInsideMore">See all {LANDING_FEATURES.length} features →</a>
           </div>
           <button className="btn btnBull authSubmit" onClick={() => onEnter("register")}>Create free account</button>
+        </div>
+      </section>
+
+      <section className="replaySpotlight ytSpotlight" id="youtube-check">
+        <div className="replaySpotlightCopy">
+          <div className="landingEyebrow">CHECK A YOUTUBE STRATEGY</div>
+          <h2 className="landingH2" style={{ textAlign: "left", margin: "0 0 14px" }}>"90% win rate"? Check it before you trust it.</h2>
+          <p className="dim replaySpotlightText">
+            Paste the link of any trading video, in English, Hindi, Kannada or another language. PaperRally watches it, writes down
+            the rule in plain steps, then runs that rule on months of real 5-minute candles from your own broker. You see how often
+            it actually won, what it made or lost, and every trade, right next to what the video claimed.
+          </p>
+          <ul className="upgradeList">
+            <li>Paste a link, get the rule in plain steps: entry, stop-loss, target, timing</li>
+            <li>Tested on real past NIFTY, BANKNIFTY or SENSEX candles from your Angel One, FYERS, Upstox or other discount broker</li>
+            <li>Then practise the same rule with virtual cash, live or in Replay</li>
+          </ul>
+          <button className="btn btnBull landingCta" style={{ marginTop: 8 }} onClick={() => { track("landing_yt_cta"); onEnter("register"); }}><PlayCircle size={15} /> Check a video free</button>
+          <p className="dim ytSpotNote">Free accounts can read 3 new videos a day. For education only, not investment advice. <a href="/check-youtube-trading-strategy.html">How it works →</a></p>
+        </div>
+        <div className="replayVisual ytVisual" aria-label="Example of a checked video">
+          <span className="replayPlayBadge">Example</span>
+          <div className="ytLink mono">youtube.com/watch?v=…</div>
+          <div className="ytRuleHead">Rule found in the video</div>
+          <ol className="ytRule">
+            <li>Mark the first 15-minute candle of NIFTY</li>
+            <li>Buy when a later candle closes above its high; sell below its low</li>
+            <li>Stop at the other side of the candle, target 1 : 2</li>
+          </ol>
+          <div className="ytCompare">
+            <div><span className="dim">Video claims</span><b>90%</b><small className="dim">wins</small></div>
+            <div><span className="dim">Real past candles</span><b className="bear">41%</b><small className="dim">wins, 58 trades</small></div>
+          </div>
+          <div className="ytNote dim">Illustration only. Your result depends on the video and the days tested.</div>
         </div>
       </section>
 
@@ -7379,6 +7415,18 @@ const CSS = `
   border-radius: 22px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--bull) 12%, transparent), 0 30px 70px rgba(0,0,0,0.35), 0 0 60px color-mix(in srgb, var(--bull) 18%, transparent);
 }
+.ytSpotlight { margin-top: 10px; }
+.ytSpotNote { font-size: 12px; margin: 10px 0 0; }
+.ytSpotNote a { color: var(--bull); }
+.ytVisual { display: flex; flex-direction: column; gap: 10px; }
+.ytLink { font-size: 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text-dim); margin-right: 70px; }
+.ytRuleHead { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); }
+.ytRule { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; }
+.ytCompare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ytCompare > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); }
+.ytCompare span, .ytCompare small { font-size: 11.5px; }
+.ytCompare b { font-size: 26px; font-family: 'JetBrains Mono', monospace; }
+.ytNote { font-size: 11px; }
 .replaySpotlightText { font-size: 14.5px; line-height: 1.65; margin: 0 0 18px; }
 .replayVisual { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
 .replaySvg { width: 100%; height: 120px; display: block; }
