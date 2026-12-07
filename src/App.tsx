@@ -4326,6 +4326,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     fmtMoney,
     fmtExpiry: fmtDate,
     now: nowMs,
+    needsBroker: practiceMode, // the Rule tester, like Replay, is for users with their own discount-broker connection
     fetchIntraday: (sym, period1, period2) => fetchYahooRange(sym, "5m", period1, period2),
     readVideo: async (url) => {
       const { data, error } = await supabase.functions.invoke("video-rule", { body: { url } });
@@ -8095,6 +8096,8 @@ a.resetBtn { text-decoration: none; }
 .rtDayBar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rtDayBar select { width: auto !important; min-width: 140px; }
 .tgtTag { color: var(--bull); }
+.rtGate { padding: 16px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.rtGate .btn { display: inline-flex; margin-top: 6px; text-decoration: none; }
 .rtVerdict { font-size: 16px; font-weight: 600; margin: 10px 0 8px; }
 .rtFlash { position: sticky; bottom: 8px; z-index: 5; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,0.18); animation: rtFlashIn 0.9s ease-out; }
 .rtFlash.up { border-color: color-mix(in srgb, var(--bull) 55%, transparent); --flash: var(--bull); }
