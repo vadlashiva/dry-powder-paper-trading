@@ -4532,8 +4532,9 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
       {practiceMode && liveMarketStatus.isOpen && (
         <div className="closedBar simSpeedBar">
           <span className="closedBarTag simOpenTag">Practice market open</span>
-          <span className="closedBarText">Prices are simulated, not real NSE data. <a href="/?connect=1">Connect your broker</a> for live prices. Speed:</span>
-          <div className="simSpeeds">
+          <span className="closedBarText">Prices are simulated, not real NSE data. <a href="/?connect=1">Connect your broker</a> for live prices.</span>
+          <div className="simSpeeds" role="group" aria-label="Practice market speed">
+            <span className="simSpeedLabel">Speed</span>
             {SIM_SPEEDS.map((r) => (
               <button key={r} className={`indToggle ${simRate === r ? "indToggleActive" : ""}`} onClick={() => changeSimSpeed(r)} title={r === 1 ? "Real-market speed" : `${r}x: a full day in about ${Math.round(375 / r)} minutes`}>{r}x</button>
             ))}
@@ -4667,7 +4668,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                 <span className="mono bigPrice">{fmtMoney(q.price)}</span>
                 <span className={`mono ${q.price >= q.prevClose ? "bull" : "bear"}`}>{fmtPct(((q.price - q.prevClose) / q.prevClose) * 100)}</span>
               </>) : <span className="dim wlLoading">Loading live price…</span>}
-              <span className={`marketStatusBadge ${marketStatus.isOpen ? "marketOpen" : "marketClosed"}`}>{marketStatus.label}</span>
+              {!(practiceMode && liveMarketStatus.isOpen) && <span className={`marketStatusBadge ${marketStatus.isOpen ? "marketOpen" : "marketClosed"}`}>{marketStatus.label}</span>}
             </div>
           </div>
           ) : (
@@ -4676,7 +4677,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                 <h1>Pick a symbol</h1>
               </div>
               <div className="mainHeadPrice">
-                <span className={`marketStatusBadge ${marketStatus.isOpen ? "marketOpen" : "marketClosed"}`}>{marketStatus.label}</span>
+                {!(practiceMode && liveMarketStatus.isOpen) && <span className={`marketStatusBadge ${marketStatus.isOpen ? "marketOpen" : "marketClosed"}`}>{marketStatus.label}</span>}
               </div>
             </div>
           )}
@@ -8347,5 +8348,41 @@ ${VIDEO_CSS}
   .simSpeeds { margin-left: 0; }
   .firstTradeCard { margin: 12px 14px 0; padding: 14px 40px 14px 16px; }
   .main { padding: 14px 14px 150px; }
+}
+
+/* ---- Visual polish, round 2 (Dec 2026) ----
+   Order ticket, chart toolbar, options chain, strategy legs and the phone layout. */
+.orderTypeTab { border: none; }
+.orderTypeTabs { margin-bottom: 12px; }
+.indToggleActive { background: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); color: var(--text); border-color: var(--accent); }
+.indToggleActive:hover { color: var(--text); }
+.simSpeedLabel { font-size: 12px; color: var(--text-dim); align-self: center; margin-right: 2px; }
+.qtyChips { display: grid; grid-template-columns: repeat(auto-fit, minmax(38px, 1fr)); gap: 6px; }
+.qtyChip { padding: 6px 4px; text-align: center; border-radius: 8px; }
+/* Options chain: let the premiums stand out, keep the Greeks quiet */
+.chainTable tbody td { border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+.chainTable td.callSide:not(.premCell), .chainTable td.putSide:not(.premCell) { color: var(--text-dim); }
+.itmCall { background: color-mix(in srgb, var(--bull) 12%, transparent); box-shadow: none; font-weight: 600; }
+.itmPut { background: color-mix(in srgb, var(--bear) 12%, transparent); box-shadow: none; font-weight: 600; }
+.otmCall, .otmPut { opacity: 0.7; }
+.strikeCell { color: var(--text); background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.strikeHead { color: var(--text-dim); }
+.atmRow td { border-top: 1px dashed color-mix(in srgb, var(--amber) 70%, transparent); border-bottom: 1px dashed color-mix(in srgb, var(--amber) 70%, transparent); }
+.atmRow .strikeCell { color: var(--amber); }
+.chainTable tbody tr:hover td.strikeCell { background: var(--surface-2); }
+/* Strategy legs: Buy reads green, Sell reads red */
+.stratToggle.bull { color: var(--bull); border-color: color-mix(in srgb, var(--bull) 45%, var(--border)); background: color-mix(in srgb, var(--bull) 10%, var(--surface-2)); }
+.stratToggle.bear { color: var(--bear); border-color: color-mix(in srgb, var(--bear) 45%, var(--border)); background: color-mix(in srgb, var(--bear) 10%, var(--surface-2)); }
+.stratRemove:hover { color: var(--bear); }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+  /* Practice bar: tag and speed on one line, the note under them, so the chart starts higher */
+  .simSpeedBar { gap: 6px 8px; padding: 8px 14px; }
+  .simSpeedBar .simSpeeds { margin-left: auto; order: 2; }
+  .simSpeedBar .closedBarText { order: 3; flex: 1 1 100%; font-size: 12px; line-height: 1.4; }
+  .navBackBtn { margin-bottom: 2px; padding: 4px 2px; }
+  .mainHead { margin-bottom: 10px; }
+  .tfTabs, .indToggles, .drawToolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .drawToolbar::-webkit-scrollbar { display: none; }
+  .drawToolBtn { flex-shrink: 0; }
 }
 `;
