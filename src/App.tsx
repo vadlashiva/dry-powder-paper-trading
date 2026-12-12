@@ -4436,6 +4436,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
           {!isPaidPro && (
             <button className="upgradeBtn" onClick={() => { track("upgrade_open", { inTrial: !!inTrial }); setUpgradeModalOpen(true); }}><Sparkles size={13} /> {inTrial ? "Go Pro" : "Upgrade to Pro"}</button>
           )}
+          <span className="topbarSep" aria-hidden="true" />
           {!install.standalone && (install.canInstall || install.platform !== "desktop") && <button className="resetBtn installBtn hlBtn" onClick={doInstall} title="Install PaperRally as an app"><Smartphone size={14} /> Install app</button>}
           <a className="resetBtn feedbackBtn hlBtn" href={feedbackHref} title="Tell us what to improve"><MessageSquare size={14} /> Feedback</a>
           <button className="resetBtn" onClick={popOutChart} title="Open a full-day chart in a new window"><Maximize2 size={14} /> Pop-out chart</button>
@@ -4455,6 +4456,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
             <Play size={14} /> {replayBusy ? "Loading…" : replayActive ? "Restart day" : "Practice today"}
           </button>
           )}
+          <span className="topbarSep" aria-hidden="true" />
           <button className="resetBtn logoutBtn" onClick={onLogout}><LogOut size={14} /> Log out</button>
         </div>
       </div>
@@ -4530,7 +4532,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
       {practiceMode && liveMarketStatus.isOpen && (
         <div className="closedBar simSpeedBar">
           <span className="closedBarTag simOpenTag">Practice market open</span>
-          <span className="closedBarText">Simulated prices. Too slow? Speed up the market:</span>
+          <span className="closedBarText">Prices are simulated, not real NSE data. <a href="/?connect=1">Connect your broker</a> for live prices. Speed:</span>
           <div className="simSpeeds">
             {SIM_SPEEDS.map((r) => (
               <button key={r} className={`indToggle ${simRate === r ? "indToggleActive" : ""}`} onClick={() => changeSimSpeed(r)} title={r === 1 ? "Real-market speed" : `${r}x: a full day in about ${Math.round(375 / r)} minutes`}>{r}x</button>
@@ -4541,7 +4543,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
       {practiceMode && !liveMarketStatus.isOpen && (
         <div className="closedBar">
           <span className="closedBarTag">Practice market</span>
-          <span className="closedBarText">Simulated prices for beginners, no broker needed. Press Start market to open a full session from 9:15 AM, right now.</span>
+          <span className="closedBarText">Simulated prices for beginners, no broker needed. Press Start market to open a full session from 9:15 AM, right now, or <a href="/?connect=1">connect your broker</a> for live prices.</span>
           <button className="btn btnBull closedBarBtn" onClick={startPracticeMarket}><Play size={13} /> Start market</button>
         </div>
       )}
@@ -6819,6 +6821,10 @@ const CSS = `
   font-family: 'Inter', sans-serif;
 }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
+/* Buttons and fields don't inherit font or colour by default, which left some text black on the dark
+   background and some buttons in the browser's font. :where() keeps this at zero specificity. */
+:where(.app, .authWrap, .landingWrap) :where(button, input, select, textarea) { font-family: inherit; }
+:where(.app, .authWrap, .landingWrap) :where(button) { color: inherit; }
 .mono { font-family: 'JetBrains Mono', monospace; }
 .bull { color: var(--bull); } .bear { color: var(--bear); } .dim { color: var(--text-dim); }
 
@@ -8248,31 +8254,8 @@ ${VIDEO_CSS}
   .landingNavActions .landingNavBtn { padding: 9px 14px; }
 }
 
-/* ---- 3D top-bar buttons ---- */
-.topbarActions .resetBtn, .topbarActions .themeBtn, .topbarActions .upgradeBtn, .topbarActions .userBadgeBtn {
-  position: relative;
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0) 55%);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--border) 70%, #000), 0 6px 14px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.14);
-  transform: translateY(0);
-  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease, color 0.15s, border-color 0.15s;
-}
-.topbarActions .resetBtn:hover:not(:disabled), .topbarActions .themeBtn:hover, .topbarActions .upgradeBtn:hover, .topbarActions .userBadgeBtn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 0 color-mix(in srgb, var(--border) 70%, #000), 0 10px 20px rgba(0,0,0,0.26), inset 0 1px 0 rgba(255,255,255,0.18);
-}
-.topbarActions .resetBtn:active:not(:disabled), .topbarActions .themeBtn:active, .topbarActions .upgradeBtn:active, .topbarActions .userBadgeBtn:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--border) 70%, #000), 0 2px 6px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
-}
-.topbarActions .installBtn.hlBtn { box-shadow: 0 3px 0 color-mix(in srgb, var(--bull) 55%, #000), 0 8px 18px color-mix(in srgb, var(--bull) 35%, transparent), inset 0 1px 0 rgba(255,255,255,0.35) !important; }
-.topbarActions .installBtn.hlBtn:hover { box-shadow: 0 5px 0 color-mix(in srgb, var(--bull) 55%, #000), 0 12px 22px color-mix(in srgb, var(--bull) 40%, transparent), inset 0 1px 0 rgba(255,255,255,0.35) !important; }
-.topbarActions .practiceTopBtn { box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 55%, #000), 0 8px 18px color-mix(in srgb, var(--accent) 35%, transparent), inset 0 1px 0 rgba(255,255,255,0.3); }
-.topbarActions .practiceTopBtn:hover:not(:disabled) { box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 55%, #000), 0 12px 22px color-mix(in srgb, var(--accent) 40%, transparent), inset 0 1px 0 rgba(255,255,255,0.3); }
-.topbarActions .feedbackBtn.hlBtn { box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 45%, #000), 0 6px 14px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 1px 0 rgba(255,255,255,0.18); }
-.topbarActions .upgradeBtn { box-shadow: 0 3px 0 color-mix(in srgb, var(--amber) 55%, #000), 0 8px 18px color-mix(in srgb, var(--amber) 30%, transparent), inset 0 1px 0 rgba(255,255,255,0.4); }
 .userBadgeBtn { cursor: pointer; font: inherit; font-size: 12px; }
 .userBadgeBtn:hover { color: var(--text); border-color: var(--accent); }
-@media (prefers-reduced-motion: reduce) { .topbarActions .resetBtn, .topbarActions .themeBtn, .topbarActions .upgradeBtn, .topbarActions .userBadgeBtn { transition: none; transform: none !important; } }
 
 /* ---- Account details panel ---- */
 .accountModal { width: min(380px, calc(100vw - 32px)); }
@@ -8283,4 +8266,86 @@ ${VIDEO_CSS}
 .accountRow dt { color: var(--text-dim); flex-shrink: 0; }
 .accountRow dd { margin: 0; color: var(--text); font-weight: 600; text-align: right; word-break: break-word; }
 .modal p.accountNote { font-size: 12px; margin: 0 0 14px; }
+
+/* ---- Visual cleanup (Dec 2026): one button style, calmer top bar, single-row tabs ---- */
+/* Top bar: brand and balances on the left, one row of quiet actions on the right. Go Pro is the only filled button. */
+.topbar { padding: 12px 24px; gap: 10px 20px; }
+.stats { gap: 6px 22px; }
+.statValue { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.topbarActions { gap: 6px; flex-wrap: wrap; }
+.topbarActions .resetBtn, .topbarActions .themeBtn, .topbarActions .userBadgeBtn {
+  height: 34px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; font-weight: 500;
+  background: transparent; border: 1px solid var(--border); color: var(--text-dim); box-shadow: none;
+}
+.topbarActions .resetBtn:hover:not(:disabled), .topbarActions .themeBtn:hover, .topbarActions .userBadgeBtn:hover {
+  color: var(--text); border-color: color-mix(in srgb, var(--text-dim) 55%, var(--border)); background: var(--surface-2);
+}
+.topbarActions .userBadgeBtn { border-radius: 999px; color: var(--text); }
+.topbarActions .upgradeBtn { height: 34px; padding: 0 14px; border-radius: 8px; font-size: 12.5px; box-shadow: none; }
+.topbarActions .feedbackBtn.hlBtn { background: transparent !important; border-color: color-mix(in srgb, var(--accent) 60%, var(--border)) !important; color: var(--text) !important; font-weight: 600 !important; text-decoration: none; }
+.topbarActions .feedbackBtn.hlBtn:hover { background: color-mix(in srgb, var(--accent) 14%, transparent) !important; }
+.topbarActions .installBtn.hlBtn { background: transparent !important; border-color: color-mix(in srgb, var(--bull) 60%, var(--border)) !important; color: var(--bull) !important; box-shadow: none !important; }
+.topbarActions .installBtn.hlBtn:hover { background: color-mix(in srgb, var(--bull) 12%, transparent) !important; filter: none; }
+.topbarActions .practiceTopBtn { background: transparent; border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); color: var(--text); font-weight: 600; }
+.topbarActions .practiceTopBtn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 14%, transparent); filter: none; }
+.topbarActions .practiceTopBtn:disabled { opacity: 1; cursor: default; color: var(--bull); border-color: color-mix(in srgb, var(--bull) 40%, var(--border)); }
+.topbarActions .logoutBtn { background: transparent !important; border-color: var(--border) !important; color: var(--text-dim) !important; }
+.topbarActions .logoutBtn:hover { color: var(--bear) !important; border-color: color-mix(in srgb, var(--bear) 55%, var(--border)) !important; background: color-mix(in srgb, var(--bear) 10%, transparent) !important; }
+.topbarSep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+.proBadgeTrial { margin-left: 2px; }
+
+/* Section tabs: one row that scrolls sideways when it doesn't fit, instead of wrapping onto two lines. */
+.tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 2px; margin-bottom: 18px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; white-space: nowrap; padding: 10px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 1280px) { .tab { padding: 9px 9px; font-size: 12.5px; } }
+.tabLearn { background: none; box-shadow: none; color: var(--text-dim); font-weight: 500; border-radius: 8px 8px 0 0; }
+.tabLearn .tabLearnIcon { color: var(--amber); }
+.tabLearn:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.tabLearn.tabActive { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+.newPill { margin-left: 0; }
+
+/* Banners under the top bar share one shape: tag, text, action. */
+.closedBar, .replayBar { padding: 10px 24px; gap: 12px; }
+.closedBarTag, .replayBarTag { border-radius: 999px; padding: 3px 10px; font-size: 10px; letter-spacing: 0.6px; }
+.closedBarText { font-size: 13px; color: var(--text-dim); }
+.closedBarText a { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.simSpeeds { gap: 4px; }
+
+/* First-trade card: one green call to action; the video link is secondary. */
+.firstTradeCard { margin: 16px 24px 0; padding: 16px 44px 16px 20px; }
+.firstTradeWatch { background: transparent; color: var(--text); border: 1px solid var(--border); font-weight: 600; }
+.firstTradeWatch svg { color: var(--amber); }
+.firstTradeWatch:hover { background: var(--surface-2); opacity: 1; }
+
+/* Watchlist rows: readable ticker and price, aligned numbers. */
+.wlRow { color: var(--text); padding: 10px 14px; gap: 10px; }
+.wlTicker { font-size: 13px; font-weight: 600; letter-spacing: 0.1px; }
+.wlName { font-size: 11px; margin-top: 2px; }
+.wlPrice { font-size: 13px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+.wlChg { font-variant-numeric: tabular-nums; }
+.wlHead { padding: 2px 14px 8px; }
+
+/* Main area: consistent padding and a quieter heading row. */
+.main { padding: 20px 24px; }
+.mainHead { margin-bottom: 14px; align-items: center; }
+.mainHeadPrice { gap: 2px; }
+
+/* Landing page: the two notices above the menu stay, but without the constant shine, glow and pulse,
+   and the old-name note blends into the blue background instead of a second yellow strip. */
+.proFlash { animation: nameFlashIn .5s ease-out; }
+.proFlash::after { display: none; }
+.proFlashBadge { animation: none; }
+.nameFlash { color: #E6EBFA; background: rgba(8, 14, 40, 0.55); border-bottom: 1px solid rgba(255,255,255,0.10); font-size: 12px; padding: 6px 40px 6px 16px; }
+.nameFlash b, .nameFlash strong { color: #FFFFFF; }
+.nameFlashClose { color: #E6EBFA; }
+
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+  .topbar { padding: 10px 14px; }
+  .closedBar { padding: 10px 14px; gap: 8px; }
+  .simSpeedBar .closedBarText { flex-basis: calc(100% - 140px); }
+  .simSpeeds { margin-left: 0; }
+  .firstTradeCard { margin: 12px 14px 0; padding: 14px 40px 14px 16px; }
+  .main { padding: 14px 14px 150px; }
+}
 `;
