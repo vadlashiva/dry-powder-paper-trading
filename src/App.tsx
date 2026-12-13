@@ -9,11 +9,11 @@ import {TrendingUp, TrendingDown, RotateCcw, X, Flame, Activity, LogOut, Lock, U
 } from "lucide-react";
 import { StrategyPanel } from "./strategies";
 import { computeSMC, SMCPrimitive } from "./smc";
-import { BrokerSetup, AccountQuestion } from "./brokerSetup";
+import { BrokerSetup, AccountQuestion, MarketChoice, SimTrendPicker } from "./brokerSetup";
 import { AppPreview, PREVIEW_CSS } from "./preview";
 import { BROKERS, activeBroker, chooseBroker, answerFeedRequest, fetchQuotes, fetchOptionQuotes, isSimulated, marketNow } from "./brokers";
 import { setTokenGetter } from "./brokerProxy";
-import { startSimMarket, setSimSpeed, simSpeed, SIM_SPEEDS } from "./sim";
+import { startSimMarket, setSimSpeed, simSpeed, SIM_SPEEDS, simTrend, setSimTrend } from "./sim";
 import { LEARN, LangSwitch, loadLang, saveLang } from "./i18n";
 import { useIsMobile, loadSetting, saveSetting, computeCharges, PerformancePanel } from "./extras";
 import { isoWeekIST, initTelemetry, track, tradeKey, TagChips, JournalModal, JournalStatsCard, computeAchievements, AchievementsGrid, ACHIEVEMENTS, makeShareImage, shareImage, captureReferralFromUrl, syncReferrals, InvitePanel, LeaderboardPanel, TourOverlay, InstallHelp } from "./growth";
@@ -4296,6 +4296,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const syncLeaderboard = (force = false, nameOverride = null) => {
     const name = nameOverride || prefs.lbName;
     if (!name || replayActive || !weekValid || resetThisWeek) return;
+    if (practiceMode && simTrend()) return; // a trend you choose yourself would make the weekly race unfair
     if (!force && Date.now() - lbSyncRef.current < 60000) return;
     lbSyncRef.current = Date.now();
     supabase.from("leaderboard").upsert({
@@ -4640,6 +4641,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
       )}
       {practiceMode && liveMarketStatus.isOpen && (
         <div className="closedBar simSpeedBar">
+          <SimBackLink />
           <span className="closedBarTag simOpenTag">Practice market open</span>
           <span className="closedBarText">Prices are simulated, not real NSE data.</span>
           <a className="btn btnBull closedBarBtn simConnectBtn" href="/?connect=1" onClick={() => track("sim_connect_click", { from: "sim_bar" })}><Zap size={15} /> Connect your broker for live prices</a>
@@ -4649,12 +4651,15 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
               <button key={r} className={`indToggle ${simRate === r ? "indToggleActive" : ""}`} onClick={() => changeSimSpeed(r)} title={r === 1 ? "Real-market speed" : `${r}x: a full day in about ${Math.round(375 / r)} minutes`}>{r}x</button>
             ))}
           </div>
+          <SimTrendControl showToast={showToast} />
         </div>
       )}
       {practiceMode && !liveMarketStatus.isOpen && (
         <div className="closedBar">
+          <SimBackLink />
           <span className="closedBarTag">Practice market</span>
           <span className="closedBarText">Simulated prices for beginners, no broker needed. Press Start market to open a full session from 9:15 AM, right now, or <a href="/?connect=1">connect your broker</a> for live prices.</span>
+          <SimTrendControl showToast={showToast} />
           <button className="btn btnBull closedBarBtn" onClick={startPracticeMarket}><Play size={13} /> Start market</button>
         </div>
       )}
@@ -6613,26 +6618,49 @@ function consumeConnectParam() {
   } catch { return false; }
 }
 
-// Brand-new users (no broker chosen yet) open straight on the practice market, once per device,
-// instead of the broker preview: most of them leave at the broker step. "Connect your broker"
-// from the practice market still leads to the broker setup.
-const AUTO_SIM_KEY = "pr_auto_sim_done";
-function autoStartPracticeForNewUser() {
+// Practice bar controls: the chosen trend (changes from now on, without price jumps) and a way back to the first screen.
+const TREND_NAMES = { up: "Uptrend", down: "Downtrend", sideways: "Sideways" };
+function SimTrendControl({ showToast }) {
+  const [mode, setMode] = useState(() => simTrend());
+  return (
+    <label className="simTrendCtl">
+      <span className="simSpeedLabel">Trend</span>
+      <select value={mode} onChange={(e) => {
+        const m = e.target.value; setSimTrend(m); setMode(m);
+        track("sim_trend_chosen", { mode: m, from: "bar" });
+        showToast?.(`Trend set to ${TREND_NAMES[m]} from now on`, m === "down" ? "bear" : "bull");
+      }}>
+        {!mode && <option value="">Natural</option>}
+        <option value="up">Uptrend</option>
+        <option value="down">Downtrend</option>
+        <option value="sideways">Sideways</option>
+      </select>
+    </label>
+  );
+}
+const SimBackLink = () => <a className="simBackLink" href="/?start=1" onClick={() => track("sim_back_click")}>← Back</a>;
+
+// "Back" from the practice market lands on /?start=1: leave the practice market and show the
+// first screen again (real market or simulated market). Practice positions and the trend stay.
+function consumeStartParam() {
   try {
-    if (activeBroker() || localStorage.getItem(AUTO_SIM_KEY)) return false;
-    localStorage.setItem(AUTO_SIM_KEY, "1");
-    BROKERS.sim.api.saveCredentials();
-    chooseBroker("sim");
-    track("sim_start", { from: "auto_new_user" });
+    const qs = new URLSearchParams(window.location.search);
+    if (!qs.has("start")) return false;
+    qs.delete("start");
+    const rest = qs.toString();
+    window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
+    if (activeBroker()?.simulated) { chooseBroker(""); track("sim_back_to_start"); }
     return true;
   } catch { return false; }
 }
 
 function BrokerGate({ children }) {
+  // New users (no broker chosen) first choose: real market or simulated market.
   const wantsBroker = useRef(null);
+  const wantsStart = useRef(false);
   if (wantsBroker.current === null) {
     wantsBroker.current = consumeConnectParam();
-    if (!wantsBroker.current) autoStartPracticeForNewUser();
+    if (!wantsBroker.current) wantsStart.current = consumeStartParam();
   }
   const [state, setState] = useState("checking"); // "checking" | "open" | "connect"
   const [broker, setBroker] = useState(activeBroker);
@@ -6640,7 +6668,7 @@ function BrokerGate({ children }) {
   const [error, setError] = useState("");
   const [ownKeyMode, setOwnKeyMode] = useState(false); // Angel One: use the person's own SmartAPI key, not PaperRally's app
   // Brand-new users (no broker chosen, no key) start on the preview; anyone part-way through goes straight to setup.
-  const [phase, setPhase] = useState(() => (wantsBroker.current ? "question" : activeBroker() ? "setup" : "preview")); // "preview" | "question" | "setup"
+  const [phase, setPhase] = useState(() => (wantsBroker.current ? "question" : !wantsStart.current && activeBroker() ? "setup" : "start")); // "start" | "simTrend" | "preview" | "question" | "setup"
   const opened = useRef(false);
   const verify = async () => {
     const b = activeBroker();
@@ -6706,7 +6734,13 @@ function BrokerGate({ children }) {
     }
     await verify();
   };
-  const startPractice = (from) => { BROKERS.sim.api.saveCredentials(); pick("sim"); track("sim_start", { from }); verify(); };
+  const startPractice = (from, trend = "") => {
+    BROKERS.sim.api.saveCredentials();
+    if (trend) BROKERS.sim.api.setSimTrend(trend);
+    pick("sim"); track("sim_start", { from, trend }); verify();
+  };
+  // Other "practise now" buttons go through the trend picker too.
+  const toSimTrend = () => setPhase("simTrend");
   // Angel One one-tap: with PaperRally's own SmartAPI app there is nothing to set up. "Yes, I have Angel One"
   // goes straight to Angel One's login page, and the person comes back connected. "Use my own SmartAPI key"
   // keeps the old step-by-step setup for anyone who wants it.
@@ -6723,9 +6757,22 @@ function BrokerGate({ children }) {
   const setupHasKey = broker?.id === "angel" && ownKeyMode ? !!angelApi.ownKey() : hasKey;
   let firstLogin = false;
   try { firstLogin = broker?.id === "angel" && !angelOwnKey && !localStorage.getItem("pr_setup_done_angel"); } catch { /* storage unavailable */ }
+  const backToStart = () => { pick(""); setOwnKeyMode(false); setError(""); setPhase("start"); };
+  const backToQuestion = () => { pick(""); setOwnKeyMode(false); setError(""); setPhase("question"); };
   let body;
-  if (phase === "preview" && !hasKey) {
-    body = <AppPreview brand={brand} onConnect={() => setPhase("question")} onPractice={startPractice} />;
+  if (phase === "start") {
+    body = (
+      <MarketChoice
+        brand={brand}
+        onReal={() => { pick(""); setPhase("question"); }}
+        onSim={toSimTrend}
+        onBack={() => { track("start_back_signout"); signOutUser().catch(() => {}); }}
+      />
+    );
+  } else if (phase === "simTrend") {
+    body = <SimTrendPicker brand={brand} initial={BROKERS.sim.api.simTrend() || "up"} onBack={() => setPhase("start")} onStart={(mode) => startPractice("start_choice", mode)} />;
+  } else if (phase === "preview" && !hasKey) {
+    body = <AppPreview brand={brand} onConnect={() => setPhase("question")} onPractice={toSimTrend} onBack={() => setPhase("question")} />;
   } else if (phase === "question" && !hasKey) {
     body = (
       <AccountQuestion
@@ -6735,8 +6782,8 @@ function BrokerGate({ children }) {
         onOwnKey={oneTap ? useOwnKey : undefined}
         onOther={() => { pick(""); setPhase("setup"); }}
         onFyers={() => { pick("fyers"); setPhase("setup"); }}
-        onBack={() => { track("preview_view", { from: "question" }); setPhase("preview"); }}
-        onPractice={startPractice}
+        onBack={() => setPhase("start")}
+        onPractice={toSimTrend}
       />
     );
   } else {
@@ -6761,8 +6808,9 @@ function BrokerGate({ children }) {
         }}
         onForget={() => { broker.api.forgetCredentials(); setOwnKeyMode(false); pick(""); setHasKey(false); setPhase("question"); }}
         onPreview={setupHasKey ? undefined : () => { track("preview_view", { from: "setup" }); setPhase("preview"); }}
+        onBack={setupHasKey && !firstLogin ? backToStart : backToQuestion}
         brand={brand}
-        onPractice={setupHasKey && !firstLogin ? undefined : startPractice}
+        onPractice={setupHasKey && !firstLogin ? undefined : toSimTrend}
         supportHref={broker ? mailtoSupport(`Help connecting ${broker.name} to PaperRally`, `Hi PaperRally team,\n\nI'm stuck on the key step for ${broker.name}. I've attached a screenshot of the broker's API page with my key covered.\n\nThanks!`) : ""}
       />
     );
@@ -7013,6 +7061,20 @@ const CSS = `
 .authError { color: var(--bear); font-size: 12px; margin-bottom: 12px; }
 .authSubmit { width: 100%; margin-top: 4px; }
 .authNote { color: var(--text-dim); font-size: 11px; margin-top: 18px; text-align: center; line-height: 1.5; }
+.setupBack { align-self: flex-start; background: none; border: 1px solid var(--border); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 8px; cursor: pointer; margin-bottom: 10px; }
+.setupBack:hover { border-color: var(--accent); }
+.marketChoices { display: grid; gap: 12px; margin: 16px 0 6px; }
+.marketChoice { display: flex; gap: 14px; align-items: center; text-align: left; width: 100%; padding: 16px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.marketChoice b { display: block; font-size: 18px; margin-bottom: 3px; }
+.marketChoice .dim { display: block; font-size: 13.5px; line-height: 1.4; }
+.marketChoiceIcon { font-size: 30px; line-height: 1; }
+.marketChoiceReal:hover, .marketChoiceReal:focus-visible { border-color: var(--accent); }
+.marketChoiceSim:hover, .marketChoiceSim:focus-visible { border-color: var(--bull); }
+.trendSelect { width: 100%; font: inherit; font-size: 16px; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); margin: 6px 0 14px; }
+.simTrendCtl { display: inline-flex; align-items: center; gap: 8px; }
+.simTrendCtl select { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.simBackLink { color: var(--text); font-weight: 600; font-size: 14px; text-decoration: none; border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; }
+.simBackLink:hover { border-color: var(--accent); }
 .phoneOverlay { position: fixed; inset: 0; z-index: 2000; overflow: auto; }
 .phoneOverlay .authWrap { min-height: 100%; background: rgba(5, 8, 20, 0.82); }
 .phoneOverlay .authThemeBtn { display: none; }
