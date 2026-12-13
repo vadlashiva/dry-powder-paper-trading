@@ -394,7 +394,7 @@ export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice, onF
       <SafetyBox lang={lang} />
       {onPractice && <PracticeBox t={t} onPractice={() => onPractice("question")} />}
       <button type="button" className="setupLink" onClick={() => { track("setup_other_broker", { from: "question" }); onOther(); }}>{t.other}</button>
-      {oneTap && onOwnKey && <><br /><button type="button" className="setupLink" onClick={() => { track("setup_own_key", { from: "question" }); onOwnKey(); }}>{t.ownKey}</button></>}
+      {oneTap && onOwnKey && <><button type="button" className="setupLink" onClick={() => { track("setup_own_key", { from: "question" }); onOwnKey(); }}>{t.ownKey}</button></>}
     </div>
   );
 }
@@ -675,7 +675,6 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
         <div className="dim angelNote">{t.note(name)}</div>
         {firstLogin && onPractice && <PracticeBox t={t} onPractice={() => onPractice("one_tap")} />}
         {firstLogin && onOwnKey && <button type="button" className="setupLink" onClick={() => { track("setup_own_key", { from: "login" }); onOwnKey(); }}>{t.ownKey}</button>}
-        {firstLogin && onOwnKey && <br />}
         <button type="button" className="setupLink" onClick={() => { track("setup_change_key", { broker: broker.id }); onForget(); }}>{t.changeKey}</button>
       </div>
     );
