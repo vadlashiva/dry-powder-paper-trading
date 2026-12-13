@@ -5,6 +5,7 @@ import { lotSizeFrom, positionMultiplier, isShortPos, shortMarginPerLot, fetchPo
 import {TrendingUp, TrendingDown, RotateCcw, X, Flame, Activity, LogOut, Lock, User as UserIcon, Bell, Trash2, Maximize2, Download, Newspaper, Crosshair, Sparkles,Eye, EyeOff, LineChart, Layers, Play, GraduationCap, Phone,
   List, BarChart3, Ellipsis, BookOpen, PlayCircle, Briefcase, ListOrdered, Mail, KeyRound, Hourglass, MessageSquare, Trophy, Share2, Smartphone, Compass, NotebookPen,
   ArrowLeft, FlaskConical,
+  Zap,
 } from "lucide-react";
 import { StrategyPanel } from "./strategies";
 import { computeSMC, SMCPrimitive } from "./smc";
@@ -4640,7 +4641,8 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
       {practiceMode && liveMarketStatus.isOpen && (
         <div className="closedBar simSpeedBar">
           <span className="closedBarTag simOpenTag">Practice market open</span>
-          <span className="closedBarText">Prices are simulated, not real NSE data. <a href="/?connect=1">Connect your broker</a> for live prices.</span>
+          <span className="closedBarText">Prices are simulated, not real NSE data.</span>
+          <a className="btn btnBull closedBarBtn simConnectBtn" href="/?connect=1" onClick={() => track("sim_connect_click", { from: "sim_bar" })}><Zap size={15} /> Connect your broker for live prices</a>
           <div className="simSpeeds" role="group" aria-label="Practice market speed">
             <span className="simSpeedLabel">Speed</span>
             {SIM_SPEEDS.map((r) => (
@@ -8500,6 +8502,7 @@ ${VIDEO_CSS}
 .closedBar, .replayBar { padding: 10px 24px; gap: 12px; }
 .closedBarTag, .replayBarTag { border-radius: 999px; padding: 3px 10px; font-size: 10px; letter-spacing: 0.6px; }
 .closedBarText { font-size: 13px; color: var(--text-dim); }
+.simConnectBtn { font-size: 15px; font-weight: 700; padding: 10px 16px; gap: 6px; display: inline-flex; align-items: center; }
 .closedBarText a { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .simSpeeds { gap: 4px; }
 
@@ -8568,7 +8571,8 @@ ${VIDEO_CSS}
   /* Practice bar: tag and speed on one line, the note under them, so the chart starts higher */
   .simSpeedBar { gap: 6px 8px; padding: 8px 14px; }
   .simSpeedBar .simSpeeds { margin-left: auto; order: 2; }
-  .simSpeedBar .closedBarText { order: 3; flex: 1 1 100%; font-size: 12px; line-height: 1.4; }
+  .simSpeedBar .closedBarText { order: 3; flex: 1 1 100%; font-size: 13px; line-height: 1.4; }
+  .simSpeedBar .simConnectBtn { order: 4; }
   .navBackBtn { margin-bottom: 2px; padding: 4px 2px; }
   .mainHead { margin-bottom: 10px; }
   .tfTabs, .indToggles, .drawToolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
