@@ -1167,6 +1167,7 @@ const SIM_FREE_REPLAYS = 2;
 // What each Pro feature is called on the upgrade screen and the trial "this is Pro" card.
 const PRO_FEATURE_NAMES = {
   replay: "Unlimited Replay",
+  after_market: "After-market practice",
   indicator: "RSI, MACD and the other Pro indicators",
   timeframe: "Every chart timeframe",
   order_type: "Limit and stop orders",
@@ -1758,8 +1759,8 @@ function LiveTradersCount() {
   return <div className="liveCount heroReveal heroReveal-3"><span className="liveCountDot" /> {n.toLocaleString("en-IN")} traders practised on PaperRally this week</div>;
 }
 
-const PRO_FEATURES = ["Rule tester: test any strategy on real past candles", "Limit & stop-loss orders", "RSI, MACD and every chart timeframe", "Options chain with Greeks", "Strategy builder, payoff charts & backtest", "Target orders", "Search & add any NSE/BSE stock", "Price alerts with phone notifications", "News tab", "Trade history CSV export"];
-const FREE_FEATURES = ["₹10,00,000 virtual cash", "NSE & BSE market prices", "Market orders & positions", "Replay any recent trading day", "Performance stats, journal & leaderboard", "Learn section (English, हिंदी, ಕನ್ನಡ)"];
+const PRO_FEATURES = ["Practice after market hours (Replay with your broker's real prices, or the simulated market)", "Rule tester: test any strategy on real past candles", "Limit & stop-loss orders", "RSI, MACD and every chart timeframe", "Options chain with Greeks", "Strategy builder, payoff charts & backtest", "Target orders", "Search & add any NSE/BSE stock", "Price alerts with phone notifications", "News tab", "Trade history CSV export"];
+const FREE_FEATURES = ["₹10,00,000 virtual cash", "NSE & BSE market prices", "Market orders & positions", "Practise during market hours (9:15 AM–3:30 PM)", "Performance stats, journal & leaderboard", "Learn section (English, हिंदी, ಕನ್ನಡ)"];
 
 function LandingPage({ themeIdx, onEnter: onEnterRaw }) {
   const install = useInstallPrompt();
@@ -3385,6 +3386,13 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     // Free users get a few of these; after that Replay is a Pro feature. Restarting the same day is free.
     const sim = isSimulated();
     const restarting = replayActiveRef.current;
+    // Practice after market hours is Pro (the free week included). With a broker it replays real past
+    // sessions; without one it runs on the simulated market.
+    if (!isPro && !restarting && !getMarketStatus().isOpen) {
+      track("after_market_locked", { kind: "replay", sim });
+      openUpgrade("after_market");
+      return false;
+    }
     if (sim && !isPro && !restarting && simReplaysUsed() >= SIM_FREE_REPLAYS) {
       track("sim_replay_locked");
       openUpgrade("replay");
@@ -3545,7 +3553,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
 
   const autoReplayTriedRef = useRef(false);
   useEffect(() => {
-    if (autoReplayTriedRef.current || firstTradeDone || replayActive || liveMarketStatus.isOpen || practiceMode) return;
+    if (autoReplayTriedRef.current || firstTradeDone || replayActive || liveMarketStatus.isOpen || practiceMode || !isPro) return;
     autoReplayTriedRef.current = true;
     startReplay(lastSessionISO, { focus: "RELIANCE.NS", quiet: true });
   }, [firstTradeDone, replayActive, liveMarketStatus.isOpen]);
@@ -3553,6 +3561,10 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const practiceLastSession = () => startReplay(lastSessionISO);
   // No broker: "Start market" opens a fresh simulated session at once, at any hour.
   const startPracticeMarket = (auto = false) => {
+    if (!isPro) { // opening a session outside market hours is after-market practice: Pro
+      if (auto !== true) { track("after_market_locked", { kind: "sim" }); openUpgrade("after_market"); }
+      return;
+    }
     startSimMarket();
     setMarketStatus(getMarketStatus());
     track("sim_market_start", auto === true ? { auto: true } : {});
@@ -3564,7 +3576,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   // session is already running, so an ongoing session and its positions are untouched).
   const autoPracticeOpenRef = useRef(false);
   useEffect(() => {
-    if (autoPracticeOpenRef.current || !practiceMode || liveMarketStatus.isOpen) return;
+    if (autoPracticeOpenRef.current || !practiceMode || liveMarketStatus.isOpen || !isPro) return;
     autoPracticeOpenRef.current = true;
     startPracticeMarket(true);
   }, [practiceMode, liveMarketStatus.isOpen]);
@@ -4665,16 +4677,20 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
         <div className="closedBar">
           <SimBackLink />
           <span className="closedBarTag">Practice market</span>
-          <span className="closedBarText">Simulated prices for beginners, no broker needed. Press Start market to open a full session from 9:15 AM, right now, or <a href="/?connect=1">connect your broker</a> for live prices.</span>
+          <span className="closedBarText">{isPro
+            ? <>Simulated prices for beginners, no broker needed. Press Start market to open a full session from 9:15 AM, right now, or <a href="/?connect=1">connect your broker</a> for live prices.</>
+            : <>The practice market opens 9:15 AM–3:30 PM, Mon–Fri. Practising after market hours is part of Pro.</>}</span>
           <SimTrendControl showToast={showToast} />
-          <button className="btn btnBull closedBarBtn" onClick={startPracticeMarket}><Play size={13} /> Start market</button>
+          <button className="btn btnBull closedBarBtn" onClick={startPracticeMarket}>{isPro ? <><Play size={13} /> Start market</> : <><Lock size={13} /> Practise now with Pro</>}</button>
         </div>
       )}
       {!practiceMode && !liveMarketStatus.isOpen && !replayActive && (
         <div className="closedBar">
           <span className="closedBarTag">Market closed</span>
-          <span className="closedBarText">Orders open at 9:15 AM, Mon–Fri. Meanwhile, practise the last session ({lastSessionLabel}) candle by candle — with separate practice money.</span>
-          <button className="btn btnBull closedBarBtn" onClick={practiceLastSession} disabled={replayBusy}><Play size={13} /> {replayBusy ? "Loading…" : "Start practice"}</button>
+          <span className="closedBarText">{isPro
+            ? <>Orders open at 9:15 AM, Mon–Fri. Meanwhile, practise the last session ({lastSessionLabel}) candle by candle with real prices and separate practice money.</>
+            : <>Orders open at 9:15 AM, Mon–Fri. Practising the last session after market hours, with real prices, is part of Pro.</>}</span>
+          <button className="btn btnBull closedBarBtn" onClick={practiceLastSession} disabled={replayBusy}>{isPro ? <><Play size={13} /> {replayBusy ? "Loading…" : "Start practice"}</> : <><Lock size={13} /> Practise now with Pro</>}</button>
         </div>
       )}
 
@@ -5058,9 +5074,9 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                   </div>
                   {!marketStatus.isOpen && practiceMode && (
                     <div className="closedOrderHint">
-                      <div className="orderHint dim" style={{ textAlign: "center" }}>The practice market is closed.</div>
+                      <div className="orderHint dim" style={{ textAlign: "center" }}>The practice market is closed. {isPro ? "" : "It opens 9:15 AM–3:30 PM."}</div>
                       <button className="btn btnBull closedPracticeBtn" onClick={startPracticeMarket}>
-                        <Play size={13} /> Start market
+                        {isPro ? <><Play size={13} /> Start market</> : <><Lock size={13} /> Practise now with Pro</>}
                       </button>
                     </div>
                   )}
@@ -5068,7 +5084,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                     <div className="closedOrderHint">
                       <div className="orderHint dim" style={{ textAlign: "center" }}>Trading resumes when the market opens.</div>
                       <button className="btn btnGhost closedPracticeBtn" onClick={practiceLastSession} disabled={replayBusy}>
-                        <Play size={13} /> {replayBusy ? "Loading…" : `Practise ${lastSessionLabel} from 9:15 AM now`}
+                        {isPro ? <><Play size={13} /> {replayBusy ? "Loading…" : `Practise ${lastSessionLabel} from 9:15 AM now`}</> : <><Lock size={13} /> Practise {lastSessionLabel} now with Pro</>}
                       </button>
                     </div>
                   )}
