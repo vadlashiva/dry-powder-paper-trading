@@ -16,8 +16,9 @@ import { startSimMarket, setSimSpeed, simSpeed, SIM_SPEEDS } from "./sim";
 import { LEARN, LangSwitch, loadLang, saveLang } from "./i18n";
 import { useIsMobile, loadSetting, saveSetting, computeCharges, PerformancePanel } from "./extras";
 import { isoWeekIST, initTelemetry, track, tradeKey, TagChips, JournalModal, JournalStatsCard, computeAchievements, AchievementsGrid, ACHIEVEMENTS, makeShareImage, shareImage, captureReferralFromUrl, syncReferrals, InvitePanel, LeaderboardPanel, TourOverlay, InstallHelp } from "./growth";
-import { useInstallPrompt, notify, requestNotifications, notificationPermission } from "./pwa";
+import { useInstallPrompt, notify, requestNotifications, notificationPermission, pushSupported, reminderOn } from "./pwa";
 import { StarterVideos, VIDEO_CSS } from "./videos";
+import { WelcomeBackCard, ComeBackCard, welcomeBackFrom, istDayISO, RETURN_CSS } from "./returnHooks";
 import { useReportCardPopup, ReportCardModal, ReportCard, ReminderCard, computeReportCard, istDay, COMFORT_CSS } from "./comfort";
 
 const SUPPORT_EMAIL = "adi.shiv999@gmail.com";
@@ -3512,8 +3513,23 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     if (!firstTradeDone && trades.length > 0) {
       markFirstTradeDone();
       showToast("Nice — that's your first trade! Track it in the Positions tab.", "bull");
+      if (pushSupported() && Notification.permission !== "denied") {
+        setTimeout(() => reminderOn().then((on) => { if (!on) { setComeBackOpen(true); track("comeback_prompt_shown"); } }), 5000);
+      }
     }
   }, [trades.length]);
+
+  // ---- Coming back on day 2 (see returnHooks.tsx) ----
+  const [comeBackOpen, setComeBackOpen] = useState(false);
+  const visitKey = `pr_last_visit_${userId}`;
+  const [welcomeBack, setWelcomeBack] = useState(() => {
+    try { return welcomeBackFrom(JSON.parse(localStorage.getItem(visitKey) || "null"), istDayISO()); } catch { return null; }
+  });
+  useEffect(() => { if (welcomeBack) track("welcome_back_shown", { days: Math.round((Date.parse(istDayISO()) - Date.parse(welcomeBack.prevDay)) / 86400000) }); }, []);
+  useEffect(() => { // remember today's portfolio value, outside Replay
+    if (replayActiveRef.current) return;
+    try { localStorage.setItem(visitKey, JSON.stringify({ day: istDayISO(), equity, trades: trades.length })); } catch { /* storage unavailable */ }
+  }, [equity, trades.length, replayActive]);
 
   const autoReplayTriedRef = useRef(false);
   useEffect(() => {
@@ -4595,6 +4611,13 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
           </ol>
           <button className="btn firstTradeWatch" onClick={() => { track("learn_from_first_trade"); goTab("learn"); }}><PlayCircle size={14} /> {L.firstTrade.watch}</button>
         </div>
+      )}
+      {welcomeBack && firstTradeDone && !replayActive && (
+        <WelcomeBackCard info={welcomeBack} equity={equity} openCount={stockPositions.length + optionPositions.length} fmtMoney={fmtMoney}
+          onGo={(t) => { setWelcomeBack(null); goTab(t); if (isMobile) setMobilePane("main"); }} onClose={() => setWelcomeBack(null)} />
+      )}
+      {comeBackOpen && (
+        <ComeBackCard supabase={supabase} userId={userId} lang={loadLang()} onClose={() => setComeBackOpen(false)} />
       )}
       {practiceMode && liveMarketStatus.isOpen && (
         <div className="closedBar simSpeedBar">
@@ -8291,6 +8314,7 @@ a.resetBtn { text-decoration: none; }
 .setupBrokers .btn { padding: 13px; font-size: 15px; justify-content: center; }
 .practiceBox { margin: 14px 0 6px; padding-top: 12px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 6px; }
 ${COMFORT_CSS}
+${RETURN_CSS}
 ${VIDEO_CSS}
 .practiceBtn { width: 100%; border: 1px solid #F5B82E; color: #FFE3A3; animation: practiceBlink 1.6s ease-in-out infinite; }
 @keyframes practiceBlink { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,184,46,0); } 50% { box-shadow: 0 0 0 6px rgba(245,184,46,0.28); background: color-mix(in srgb, #F5B82E 18%, var(--surface-2)); } }
