@@ -8418,7 +8418,7 @@ a.resetBtn { text-decoration: none; }
 .angelCard ol { margin: 14px 0; padding-left: 20px; font-size: 13.5px; line-height: 1.6; }
 .angelCard label { display: block; font-size: 12.5px; margin-bottom: 6px; }
 .angelCard input { width: 100%; box-sizing: border-box; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; margin-bottom: 12px; }
-.angelNote { font-size: 12px; line-height: 1.5; margin-top: 12px; }
+.angelNote { font-size: 14px; line-height: 1.5; margin-top: 12px; color: color-mix(in srgb, var(--text) 85%, var(--text-dim)); }
 .angelCard h2 { font-size: 15.5px; margin: 10px 0 6px; }
 .angelCard p { font-size: 13.5px; line-height: 1.55; margin: 0 0 12px; }
 .setupLangs { display: flex; gap: 4px; margin: 10px 0 0; }
@@ -8462,7 +8462,9 @@ ${VIDEO_CSS}
 .setupNoKey { margin-top: 12px; padding: 12px; border: 1px dashed var(--border); border-radius: 10px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .setupNoKey p { margin: 0; font-size: 12.5px; }
 .setupNav .btn { padding: 9px 16px; }
-.setupLink { background: none; border: none; color: var(--text-dim); text-decoration: underline; font: inherit; font-size: 12.5px; cursor: pointer; padding: 10px 0 0; }
+.setupLink { display: block; width: 100%; box-sizing: border-box; background: var(--surface-2, transparent); border: 1px solid var(--border); border-radius: 10px; color: var(--text); text-decoration: none; text-align: center; font: inherit; font-size: 15px; font-weight: 600; line-height: 1.35; cursor: pointer; padding: 12px 14px; margin-top: 10px; }
+.setupLink:hover, .setupLink:focus-visible { border-color: var(--accent); }
+.setupWelcome .setupLink { display: inline; width: auto; background: none; border: none; padding: 0; margin: 0; font-size: inherit; text-decoration: underline; }
 .setupHelp { margin-top: 10px; font-size: 12.5px; color: var(--text-dim); }
 .setupHelp ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; }
 .rtGuide { margin: 4px 0 18px; border: 1px solid color-mix(in srgb, #8B5CF6 35%, var(--border)); border-radius: 12px; background: color-mix(in srgb, #8B5CF6 6%, var(--surface)); }

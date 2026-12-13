@@ -154,8 +154,16 @@ const SAFE = {
   kn: { t: "ಇದು ಸುರಕ್ಷಿತವೇ?", items: ["PaperRally ನಿಮ್ಮ key ಯಿಂದ ಬೆಲೆಗಳನ್ನು ಮಾತ್ರ ಓದುತ್ತದೆ. ನಿಜವಾದ ಆರ್ಡರ್ ಮಾಡಲಾಗದು.", "ಹಣ ಕಳುಹಿಸಲಾಗದು, ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ವಿವರ, ಹೋಲ್ಡಿಂಗ್ಸ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ನೋಡಲಾಗದು.", "ನಿಮ್ಮ key ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ. 'ಬ್ರೋಕರ್ ಅಥವಾ key ಬದಲಿಸಿ' ಮೂಲಕ ಯಾವಾಗ ಬೇಕಾದರೂ ಅಳಿಸಬಹುದು."] },
 };
 
-export function SafetyBox({ lang }) {
-  const s = SAFE[lang] || SAFE.en;
+// One-tap Angel One login: there is no key on the phone, the person logs in on Angel One's own page.
+const SAFE_ONE_TAP = {
+  en: { t: "Is this safe?", items: ["You type your PIN and code on Angel One's own page, never in PaperRally.", "PaperRally only reads prices. It never places real orders or moves money.", "It doesn't read your bank details or holdings. The login ends each day; you can disconnect any time with Change broker or key."] },
+  hi: { t: "क्या यह सुरक्षित है?", items: ["आप अपना PIN और कोड Angel One के अपने पेज पर डालते हैं, PaperRally में कभी नहीं।", "PaperRally केवल कीमतें पढ़ता है। यह कभी असली ऑर्डर नहीं देता, न पैसे भेजता है।", "यह आपके बैंक विवरण या होल्डिंग्स नहीं पढ़ता। लॉगिन हर दिन खत्म हो जाता है; 'ब्रोकर या key बदलें' से कभी भी डिसकनेक्ट कर सकते हैं।"] },
+  kn: { t: "ಇದು ಸುರಕ್ಷಿತವೇ?", items: ["ನಿಮ್ಮ PIN ಮತ್ತು ಕೋಡ್ ಅನ್ನು Angel One ನ ಸ್ವಂತ ಪುಟದಲ್ಲಿ ಟೈಪ್ ಮಾಡುತ್ತೀರಿ, PaperRally ಯಲ್ಲಿ ಎಂದಿಗೂ ಅಲ್ಲ.", "PaperRally ಬೆಲೆಗಳನ್ನು ಮಾತ್ರ ಓದುತ್ತದೆ. ಎಂದಿಗೂ ನಿಜವಾದ ಆರ್ಡರ್ ಮಾಡುವುದಿಲ್ಲ, ಹಣ ಕಳುಹಿಸುವುದಿಲ್ಲ.", "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ವಿವರ ಅಥವಾ ಹೋಲ್ಡಿಂಗ್ಸ್ ಓದುವುದಿಲ್ಲ. ಲಾಗಿನ್ ಪ್ರತಿದಿನ ಮುಗಿಯುತ್ತದೆ; 'ಬ್ರೋಕರ್ ಅಥವಾ key ಬದಲಿಸಿ' ಮೂಲಕ ಯಾವಾಗ ಬೇಕಾದರೂ ಸಂಪರ್ಕ ತೆಗೆಯಬಹುದು."] },
+};
+
+export function SafetyBox({ lang, oneTap = false }) {
+  const set = oneTap ? SAFE_ONE_TAP : SAFE;
+  const s = set[lang] || set.en;
   return (
     <div className="safetyBox" role="note">
       <div className="safetyHead"><ShieldCheck size={16} /><b>{s.t}</b></div>
