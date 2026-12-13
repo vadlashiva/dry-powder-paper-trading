@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadLang, saveLang } from "./i18n";
 import { track } from "./growth";
 import { SafetyBox, AngelKeyGuide, liveKeyHint } from "./comfort";
@@ -23,6 +23,8 @@ function StepShot({ broker, step }) {
 
 const TEXT = {
   en: {
+    newTab: "Opens in a new tab. Come back to this tab when you are done.",
+    backT: "Welcome back!", back2: "Copy the app name and redirect URL below into the broker site.", back3: "Copied your key? Paste it in the box below.", backTo: (b) => `Switch to ${b} tab`,
     practice: "Practise now with a simulated market", practiceSub: "No broker needed. Prices are simulated, not real, and you can connect your broker any time for live prices.",
     signupNote: "No SmartAPI login yet? Click Sign Up on that site and register free with your Angel One client ID.",
     openFirst: "Open the API site first. Next unlocks after that.", already: "I'm already logged in there",
@@ -94,6 +96,8 @@ const TEXT = {
     connecting: "Connecting…",
   },
   hi: {
+    newTab: "नए टैब में खुलेगा। काम पूरा होने पर इस टैब पर वापस आएँ।",
+    backT: "वापसी पर स्वागत है!", back2: "नीचे दिया ऐप नाम और रीडायरेक्ट URL ब्रोकर साइट में कॉपी करें।", back3: "Key कॉपी कर ली? नीचे के बॉक्स में पेस्ट करें।", backTo: (b) => `${b} टैब पर जाएँ`,
     practice: "अभी सिम्युलेटेड मार्केट में अभ्यास करें", practiceSub: "किसी ब्रोकर की ज़रूरत नहीं। कीमतें सिम्युलेटेड हैं, असली नहीं; लाइव कीमतों के लिए कभी भी अपना ब्रोकर जोड़ सकते हैं।",
     signupNote: "SmartAPI लॉगिन नहीं है? उस साइट पर Sign Up पर क्लिक करें और अपने Angel One क्लाइंट ID से मुफ़्त रजिस्टर करें।",
     openFirst: "पहले API साइट खोलें। उसके बाद आगे बटन खुलेगा।", already: "मैं वहाँ पहले से लॉगिन हूँ",
@@ -165,6 +169,8 @@ const TEXT = {
     connecting: "जुड़ रहा है…",
   },
   kn: {
+    newTab: "ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ. ಕೆಲಸ ಮುಗಿದ ಮೇಲೆ ಈ ಟ್ಯಾಬ್‌ಗೆ ಹಿಂತಿರುಗಿ.",
+    backT: "ಮರಳಿ ಸ್ವಾಗತ!", back2: "ಕೆಳಗಿನ ಆ್ಯಪ್ ಹೆಸರು ಮತ್ತು ರೀಡೈರೆಕ್ಟ್ URL ಅನ್ನು ಬ್ರೋಕರ್ ಸೈಟ್‌ಗೆ ಕಾಪಿ ಮಾಡಿ.", back3: "Key ಕಾಪಿ ಮಾಡಿದಿರಾ? ಕೆಳಗಿನ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ.", backTo: (b) => `${b} ಟ್ಯಾಬ್‌ಗೆ ಹೋಗಿ`,
     practice: "ಈಗಲೇ ಸಿಮ್ಯುಲೇಟೆಡ್ ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಅಭ್ಯಾಸ ಮಾಡಿ", practiceSub: "ಬ್ರೋಕರ್ ಬೇಕಿಲ್ಲ. ಬೆಲೆಗಳು ಸಿಮ್ಯುಲೇಟೆಡ್, ನಿಜವಲ್ಲ; ಲೈವ್ ಬೆಲೆಗಳಿಗಾಗಿ ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಮ್ಮ ಬ್ರೋಕರ್ ಸಂಪರ್ಕಿಸಬಹುದು.",
     signupNote: "SmartAPI ಲಾಗಿನ್ ಇಲ್ಲವೇ? ಆ ಸೈಟ್‌ನಲ್ಲಿ Sign Up ಕ್ಲಿಕ್ ಮಾಡಿ, ನಿಮ್ಮ Angel One ಕ್ಲೈಂಟ್ ID ಯಿಂದ ಉಚಿತವಾಗಿ ನೋಂದಾಯಿಸಿ.",
     openFirst: "ಮೊದಲು API ಸೈಟ್ ತೆರೆಯಿರಿ. ನಂತರ ಮುಂದೆ ಬಟನ್ ತೆರೆಯುತ್ತದೆ.", already: "ನಾನು ಅಲ್ಲಿ ಈಗಾಗಲೇ ಲಾಗಿನ್ ಆಗಿದ್ದೇನೆ",
@@ -381,6 +387,28 @@ export function keyProblem(brokerId: string, key: string): string {
   return "";
 }
 
+// Opens the broker's API site in its own named window so PaperRally stays open in this tab.
+// On a desktop it opens as a window beside this one, so both are visible for copy-paste;
+// clicking again brings the same window forward instead of piling up tabs.
+let brokerWin = null;
+function openBrokerSite(e, url) {
+  const wide = typeof window !== "undefined" && window.matchMedia?.("(pointer: fine) and (min-width: 1100px)").matches;
+  if (brokerWin && !brokerWin.closed) {
+    e.preventDefault();
+    try { brokerWin.focus(); } catch { /* ignore */ }
+    return;
+  }
+  if (!wide) return; // phones/tablets: the link's own target="_blank" opens a new tab
+  const w = Math.round(Math.min(1100, window.screen.availWidth * 0.55));
+  const h = Math.round(window.screen.availHeight * 0.9);
+  const left = Math.round((window.screen.availLeft || 0) + window.screen.availWidth - w);
+  const win = window.open(url, "pr_broker_site", `popup,width=${w},height=${h},left=${left},top=0`);
+  if (!win) return; // popup blocked: fall back to the normal new tab
+  e.preventDefault();
+  try { win.opener = null; } catch { /* ignore */ }
+  brokerWin = win;
+}
+
 export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnect, onReconnect, onForget, onPreview, brand, onPractice = undefined, supportHref = "" }) {
   const { lang, t, langs } = useSetupLang();
   const stepKey = `pr_setup_step_${broker?.id || ""}`;
@@ -390,6 +418,22 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
   const siteKey = `pr_setup_site_${broker?.id || ""}`;
   const [siteOpened, setSiteOpenedRaw] = useState(() => { try { return !!localStorage.getItem(siteKey); } catch { return false; } });
   const markSite = () => { setSiteOpenedRaw(true); try { localStorage.setItem(siteKey, "1"); } catch { /* storage unavailable */ } };
+  // When the person comes back from the broker's site, greet them and point at what to do next.
+  const awayRef = useRef(false);
+  const [welcomeBack, setWelcomeBack] = useState(false);
+  const goneToSite = () => { awayRef.current = true; setWelcomeBack(false); };
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== "visible" || !awayRef.current) return;
+      awayRef.current = false;
+      setWelcomeBack(true);
+      track("setup_returned_from_site", { broker: broker?.id });
+      setTimeout(() => document.getElementById("brokerKey")?.focus({ preventScroll: false }), 150);
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
+  }, [broker?.id]);
   // Record each setup step the person reaches. Reaching step 3 means they've created the app on the broker's site.
   useEffect(() => {
     if (!broker || hasKey) return;
@@ -564,9 +608,16 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
         <a className="btn btnGhost setupVideo" href={SETUP_VIDEOS[lang]} target="_blank" rel="noopener noreferrer" onClick={() => track("setup_video_open", { lang, step })}>{t.video}</a>
       )}
       <StepShot broker={broker.id} step={step} />
+      {welcomeBack && step > 1 && (
+        <div className="setupWelcome" role="status">
+          <span><b>{t.backT}</b> {step === 2 ? t.back2 : t.back3}</span>
+          <a className="setupLink" href={broker.site} target="_blank" rel="noopener noreferrer" onClick={(e) => { openBrokerSite(e, broker.site); goneToSite(); }}>{t.backTo(name)} ↗</a>
+        </div>
+      )}
       {step === 1 && (<>
         <h2>{t.s1t}</h2><p>{s1}</p>
-        <a className="btn btnGhost setupOpen" href={broker.site} target="_blank" rel="noopener noreferrer" onClick={() => { markSite(); track("setup_api_site_opened", { broker: broker.id }); setStep(2); }}>{t.s1b(name)}</a>
+        <a className="btn btnGhost setupOpen" href={broker.site} target="_blank" rel="noopener noreferrer" onClick={(e) => { openBrokerSite(e, broker.site); goneToSite(); markSite(); track("setup_api_site_opened", { broker: broker.id }); setStep(2); }}>{t.s1b(name)} <span aria-hidden="true">↗</span></a>
+        <div className="dim setupNewTab">{t.newTab}</div>
         {broker.id === "angel" && <div className="dim angelNote">{t.signupNote}</div>}
         {!siteOpened && <button type="button" className="setupLink" onClick={() => { markSite(); track("setup_already_logged_in", { broker: broker.id }); setStep(2); }}>{t.already}</button>}
       </>)}
@@ -639,7 +690,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
           <div className="setupNoKey">
             <b>{t.noKeyT}</b>
             <p className="dim">{isF ? t.noKeyF : t.noKey}</p>
-            <a className="btn btnGhost" href={broker.site} target="_blank" rel="noopener noreferrer" onClick={() => { markSite(); track("setup_api_site_opened", { broker: broker.id, from: "nokey" }); }}>{t.s1b(name)}</a>
+            <a className="btn btnGhost" href={broker.site} target="_blank" rel="noopener noreferrer" onClick={(e) => { openBrokerSite(e, broker.site); goneToSite(); markSite(); track("setup_api_site_opened", { broker: broker.id, from: "nokey" }); }}>{t.s1b(name)} <span aria-hidden="true">↗</span></a>
             <button type="button" className="setupLink" onClick={() => { track("setup_restart", { broker: broker.id }); setStep(1); }}>{t.restart}</button>
           </div>
         )}
