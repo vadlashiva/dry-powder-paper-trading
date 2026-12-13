@@ -8335,6 +8335,11 @@ ${VIDEO_CSS}
 @keyframes practiceBlink { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,184,46,0); } 50% { box-shadow: 0 0 0 6px rgba(245,184,46,0.28); background: color-mix(in srgb, #F5B82E 18%, var(--surface-2)); } }
 @media (prefers-reduced-motion: reduce) { .practiceBtn { animation: none; box-shadow: 0 0 0 3px rgba(245,184,46,0.35); } }
 .setupOpen { display: block; text-align: center; text-decoration: none; padding: 10px; }
+.setupNewTab { font-size: 12px; text-align: center; margin-top: 4px; }
+.setupWelcome { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 10px 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: color-mix(in srgb, var(--bull) 12%, transparent); border: 1px solid color-mix(in srgb, var(--bull) 35%, transparent); animation: setupWelcomeIn .25s ease-out; }
+.setupWelcome .setupLink { white-space: nowrap; }
+@keyframes setupWelcomeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .setupWelcome { animation: none; } }
 .setupNav { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .prodToggle { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
 .prodOpt { flex: 1; min-width: 120px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
