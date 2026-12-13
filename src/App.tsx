@@ -2385,7 +2385,7 @@ function AuthGate({ themeIdx, cycleTheme, initialMode, onBack }) {
   );
 }
 
-function PhoneGate({ userId, userEmail, themeIdx, cycleTheme, onDone, onCancel }) {
+function PhoneGate({ userId, userEmail, themeIdx, cycleTheme, onDone, onCancel, onClose = undefined }) {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -2408,6 +2408,7 @@ function PhoneGate({ userId, userEmail, themeIdx, cycleTheme, onDone, onCancel }
       }
       return;
     }
+    track("phone_added", { from: onClose ? "unlock" : "gate" });
     onDone();
   };
 
@@ -2435,7 +2436,7 @@ function PhoneGate({ userId, userEmail, themeIdx, cycleTheme, onDone, onCancel }
           <Flame size={22} className="brandIcon" />
           <span>PAPERRALLY</span>
         </div>
-        <div className="authSub">{duplicateBlocked ? "This number's trial is already used" : "One last step — then you're trading"}</div>
+        <div className="authSub">{duplicateBlocked ? "This number's trial is already used" : onClose ? "Unlock your free week" : "One last step — then you're trading"}</div>
 
         {duplicateBlocked ? (
           <>
@@ -2461,8 +2462,9 @@ function PhoneGate({ userId, userEmail, themeIdx, cycleTheme, onDone, onCancel }
                 <input placeholder="Mobile number (e.g. 9876543210)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" autoFocus />
               </div>
               {error && <div className="authError">{error}</div>}
-              <button type="submit" className="btn btnBull authSubmit" disabled={busy}>{busy ? "Please wait…" : "Start trading"}</button>
+              <button type="submit" className="btn btnBull authSubmit" disabled={busy}>{busy ? "Please wait…" : onClose ? "Unlock 7 days free" : "Start trading"}</button>
             </form>
+            {onClose && <button type="button" className="btn btnGhost authSubmit" style={{ marginTop: "8px" }} onClick={() => { track("phone_prompt_dismiss"); onClose(); }}>Not now</button>}
             <ul className="phoneGatePromises">
               <li>No OTP, no calls, no SMS — we don't contact you on this number.</li>
               <li>We never sell your number to anyone.</li>
@@ -2475,7 +2477,7 @@ function PhoneGate({ userId, userEmail, themeIdx, cycleTheme, onDone, onCancel }
   );
 }
 
-function TradingApp({ username, userId, userEmail, contactEmail = null, memberSince = null, proUntil = null, signInMethod = "password", referral = null, initialPortfolio, isPro, isPaidPro, inTrial, trialDaysLeft, onRefreshSubscription, onLogout, themeIdx, cycleTheme }) {
+function TradingApp({ username, userId, userEmail, contactEmail = null, memberSince = null, proUntil = null, signInMethod = "password", referral = null, initialPortfolio, isPro, isPaidPro, inTrial, trialDaysLeft, needsPhone = false, phoneTrialDays = 0, onAddPhone = undefined, onRefreshSubscription, onLogout, themeIdx, cycleTheme }) {
   const saved = initialPortfolio;
   const syncGroupRef = useRef([]);
 
@@ -3422,7 +3424,9 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   };
 
   // Every "Upgrade" moment goes through here, so we know which feature made someone want Pro.
-  const openUpgrade = (reason = "button") => { setProTaste(null); setUpgradeReason(reason); track("upgrade_open", { reason, inTrial: !!inTrial }); setUpgradeModalOpen(true); };
+  // No mobile number yet and still inside the first week: a Pro feature unlocks the free week instead of asking for payment.
+  const phoneUnlock = needsPhone && phoneTrialDays > 0 && !!onAddPhone;
+  const openUpgrade = (reason = "button") => { if (phoneUnlock && !isPaidPro) { setProTaste(null); onAddPhone(reason); return; } setProTaste(null); setUpgradeReason(reason); track("upgrade_open", { reason, inTrial: !!inTrial }); setUpgradeModalOpen(true); };
 
   // Trial users already have Pro, so they never hit a lock and never learn what Pro is.
   // The first time they use a Pro feature, a small card says so and offers to keep it.
@@ -4524,7 +4528,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
           </button>
           {/* Upgrade is available from day 1. During the free week, paying adds 30 days after the free week ends. */}
           {!isPaidPro && (
-            <button className="upgradeBtn" onClick={() => openUpgrade("topbar")}><Sparkles size={13} /> {inTrial ? "Go Pro" : "Upgrade to Pro"}</button>
+            <button className="upgradeBtn" onClick={() => openUpgrade("topbar")}><Sparkles size={13} /> {phoneUnlock ? `Unlock ${phoneTrialDays} day${phoneTrialDays === 1 ? "" : "s"} free` : inTrial ? "Go Pro" : "Upgrade to Pro"}</button>
           )}
           <span className="topbarSep" aria-hidden="true" />
           {!install.standalone && (install.canInstall || install.platform !== "desktop") && <button className="resetBtn installBtn hlBtn" onClick={doInstall} title="Install PaperRally as an app"><Smartphone size={14} /> Install app</button>}
@@ -6632,6 +6636,7 @@ function BrokerGate({ children }) {
   const [broker, setBroker] = useState(activeBroker);
   const [hasKey, setHasKey] = useState(() => !!activeBroker()?.api.hasCredentials());
   const [error, setError] = useState("");
+  const [ownKeyMode, setOwnKeyMode] = useState(false); // Angel One: use the person's own SmartAPI key, not PaperRally's app
   // Brand-new users (no broker chosen, no key) start on the preview; anyone part-way through goes straight to setup.
   const [phase, setPhase] = useState(() => (wantsBroker.current ? "question" : activeBroker() ? "setup" : "preview")); // "preview" | "question" | "setup"
   const opened = useRef(false);
@@ -6645,17 +6650,17 @@ function BrokerGate({ children }) {
         // Came back from the broker's login page without a session: they gave up or the login failed there.
         if (pending) {
           const qs = new URLSearchParams(window.location.search);
-          track("setup_return_no_login", { broker: b.id, kind: pending.kind, params: [...qs.keys()].join(",").slice(0, 80) });
+          track("setup_return_no_login", { broker: b.id, kind: pending.kind, oneTap: !!pending.oneTap, params: [...qs.keys()].join(",").slice(0, 80) });
           writePending(null);
         }
         return setState("connect");
       }
-      if (pending) track("setup_logged_in", { broker: b.id, kind: pending.kind });
+      if (pending) track("setup_logged_in", { broker: b.id, kind: pending.kind, oneTap: !!pending.oneTap });
       await b.api.fetchProfile();
       if (pending) {
         let first = true;
         try { first = !localStorage.getItem(`pr_setup_done_${b.id}`); localStorage.setItem(`pr_setup_done_${b.id}`, "1"); } catch { /* storage unavailable */ }
-        track("setup_connected", { broker: b.id, kind: pending.kind, first });
+        track("setup_connected", { broker: b.id, kind: pending.kind, first, oneTap: !!pending.oneTap });
         writePending(null);
       }
       setState("open");
@@ -6700,6 +6705,22 @@ function BrokerGate({ children }) {
     await verify();
   };
   const startPractice = (from) => { BROKERS.sim.api.saveCredentials(); pick("sim"); track("sim_start", { from }); verify(); };
+  // Angel One one-tap: with PaperRally's own SmartAPI app there is nothing to set up. "Yes, I have Angel One"
+  // goes straight to Angel One's login page, and the person comes back connected. "Use my own SmartAPI key"
+  // keeps the old step-by-step setup for anyone who wants it.
+  const angelApi = BROKERS.angel.api;
+  const oneTap = angelApi.oneTapAvailable();
+  const angelOneTapLogin = (from) => {
+    pick("angel");
+    writePending({ broker: "angel", kind: "new", oneTap: true });
+    trackThenGo("setup_login_redirect", { broker: "angel", kind: "new", oneTap: true, from }, angelApi.loginUrl());
+  };
+  const useOwnKey = () => { setOwnKeyMode(true); pick("angel"); setPhase("setup"); };
+  const angelOwnKey = broker?.id === "angel" && (ownKeyMode || !angelApi.usesAppKey());
+  // With the built-in app, "has a key" is always true for Angel One; in own-key mode only the person's own key counts.
+  const setupHasKey = broker?.id === "angel" && ownKeyMode ? !!angelApi.ownKey() : hasKey;
+  let firstLogin = false;
+  try { firstLogin = broker?.id === "angel" && !angelOwnKey && !localStorage.getItem("pr_setup_done_angel"); } catch { /* storage unavailable */ }
   let body;
   if (phase === "preview" && !hasKey) {
     body = <AppPreview brand={brand} onConnect={() => setPhase("question")} onPractice={startPractice} />;
@@ -6707,7 +6728,9 @@ function BrokerGate({ children }) {
     body = (
       <AccountQuestion
         brand={brand}
-        onYes={() => { pick("angel"); setPhase("setup"); }}
+        onYes={() => (oneTap ? angelOneTapLogin("question") : (pick("angel"), setPhase("setup")))}
+        oneTap={oneTap}
+        onOwnKey={oneTap ? useOwnKey : undefined}
         onOther={() => { pick(""); setPhase("setup"); }}
         onFyers={() => { pick("fyers"); setPhase("setup"); }}
         onBack={() => { track("preview_view", { from: "question" }); setPhase("preview"); }}
@@ -6719,7 +6742,9 @@ function BrokerGate({ children }) {
       <BrokerSetup
         brokers={BROKERS}
         broker={broker}
-        hasKey={hasKey}
+        hasKey={setupHasKey}
+        firstLogin={firstLogin}
+        onOwnKey={firstLogin ? useOwnKey : undefined}
         error={error}
         onChoose={pick}
         onConnect={async (c) => {
@@ -6729,12 +6754,13 @@ function BrokerGate({ children }) {
         }}
         onReconnect={(c) => {
           if (broker.formLogin) return formLogin(c, "reconnect");
-          writePending({ broker: broker.id, kind: "reconnect" }); trackThenGo("setup_login_redirect", { broker: broker.id, kind: "reconnect" }, broker.api.loginUrl());
+          const kind = firstLogin ? "new" : "reconnect";
+          writePending({ broker: broker.id, kind, oneTap: broker.id === "angel" && !angelOwnKey }); trackThenGo("setup_login_redirect", { broker: broker.id, kind, oneTap: broker.id === "angel" && !angelOwnKey }, broker.api.loginUrl());
         }}
-        onForget={() => { broker.api.forgetCredentials(); pick(""); setHasKey(false); setPhase("question"); }}
-        onPreview={hasKey ? undefined : () => { track("preview_view", { from: "setup" }); setPhase("preview"); }}
+        onForget={() => { broker.api.forgetCredentials(); setOwnKeyMode(false); pick(""); setHasKey(false); setPhase("question"); }}
+        onPreview={setupHasKey ? undefined : () => { track("preview_view", { from: "setup" }); setPhase("preview"); }}
         brand={brand}
-        onPractice={hasKey ? undefined : startPractice}
+        onPractice={setupHasKey && !firstLogin ? undefined : startPractice}
         supportHref={broker ? mailtoSupport(`Help connecting ${broker.name} to PaperRally`, `Hi PaperRally team,\n\nI'm stuck on the key step for ${broker.name}. I've attached a screenshot of the broker's API page with my key covered.\n\nThanks!`) : ""}
       />
     );
@@ -6785,6 +6811,9 @@ function MainApp() {
   const [authInitialMode, setAuthInitialMode] = useState("login");
   const [phoneStatus, setPhoneStatus] = useState("checking");
   const [referral, setReferral] = useState(null); // { available, invited, wasReferred, bonusDays }
+  // The mobile number no longer blocks the way in: without it the account is on Free, and adding it
+  // unlocks the free week (still one free week per number). Opened from the app as an overlay.
+  const [phoneOpen, setPhoneOpen] = useState(false);
 
   // The sign-in form has its own history entry, so the phone/browser back button returns to the landing page.
   useEffect(() => {
@@ -6820,18 +6849,21 @@ function MainApp() {
   }, [session?.user?.id]);
 
   // Referrals: record who invited a brand-new account, then load bonus trial days.
+  useEffect(() => { setReferral(null); }, [session?.user?.id]);
   useEffect(() => {
     const user = session?.user;
-    setReferral(null);
-    if (!user || phoneStatus !== "ok") return;
-    let cancelled = false;
-    syncReferrals(supabase, user.id).then((r) => { if (!cancelled) setReferral(r); });
+    if (!user || phoneStatus === "checking") return;
     // First session of a brand-new account counts as a completed sign-up.
     const key = `pr_signup_tracked_${user.id}`;
     if (Date.now() - new Date(user.created_at).getTime() < 15 * 60000 && !loadSetting(key, false)) {
       saveSetting(key, true);
-      track("signup_complete", { provider: user.app_metadata?.provider || "password" });
+      track("signup_complete", { provider: user.app_metadata?.provider || "password", phone: phoneStatus === "ok" });
     }
+    // Referrals count only once the number is added, so new accounts without one can't earn invite days.
+    // A pending invite link stays saved on the device until then.
+    if (phoneStatus !== "ok") { setReferral((r) => r ?? { available: true, invited: 0, wasReferred: false, bonusDays: 0 }); return; }
+    let cancelled = false;
+    syncReferrals(supabase, user.id).then((r) => { if (!cancelled) setReferral(r); });
     return () => { cancelled = true; };
   }, [session?.user?.id, phoneStatus]);
 
@@ -6888,23 +6920,14 @@ function MainApp() {
     );
   }
   if (phoneStatus === "checking") return <SplashScreen label="Loading…" themeIdx={themeIdx} />;
-  if (phoneStatus === "needed") {
-    return (
-      <PhoneGate
-        userId={session.user.id}
-        userEmail={session.user.email}
-        themeIdx={themeIdx}
-        cycleTheme={cycleTheme}
-        onDone={() => setPhoneStatus("ok")}
-        onCancel={() => setPhoneStatus("checking")}
-      />
-    );
-  }
+  const needsPhone = phoneStatus === "needed";
   if (portfolioLoading || !portfolioData || !subscription || referral === null) return <SplashScreen label="Loading your portfolio…" themeIdx={themeIdx} />;
 
   const username = session.user.user_metadata?.username || session.user.email.split("@")[0];
   const isPaidPro = subscription.status === "active";
-  const daysLeftInTrial = trialDaysRemaining(session.user.created_at, referral?.bonusDays || 0);
+  // The free week counts from sign-up (as the payment webhook does) and needs a mobile number.
+  const daysLeftInTrial = needsPhone ? 0 : trialDaysRemaining(session.user.created_at, referral?.bonusDays || 0);
+  const trialDaysIfPhone = trialDaysRemaining(session.user.created_at, 0);
   const inTrial = !isPaidPro && daysLeftInTrial > 0;
   const isPro = isPaidPro || inTrial;
 
@@ -6926,11 +6949,27 @@ function MainApp() {
       isPaidPro={isPaidPro}
       inTrial={inTrial}
       trialDaysLeft={daysLeftInTrial}
+      needsPhone={needsPhone}
+      phoneTrialDays={trialDaysIfPhone}
+      onAddPhone={(reason) => { track("phone_prompt", { reason }); setPhoneOpen(true); }}
       onRefreshSubscription={refreshSubscription}
       onLogout={signOutUser}
       themeIdx={themeIdx}
       cycleTheme={cycleTheme}
     />
+    {phoneOpen && (
+      <div className="phoneOverlay">
+        <PhoneGate
+          userId={session.user.id}
+          userEmail={session.user.email}
+          themeIdx={themeIdx}
+          cycleTheme={cycleTheme}
+          onDone={() => { setPhoneOpen(false); setPhoneStatus("ok"); }}
+          onCancel={() => setPhoneOpen(false)}
+          onClose={() => setPhoneOpen(false)}
+        />
+      </div>
+    )}
     </BrokerGate>
   );
 }
@@ -6972,6 +7011,9 @@ const CSS = `
 .authError { color: var(--bear); font-size: 12px; margin-bottom: 12px; }
 .authSubmit { width: 100%; margin-top: 4px; }
 .authNote { color: var(--text-dim); font-size: 11px; margin-top: 18px; text-align: center; line-height: 1.5; }
+.phoneOverlay { position: fixed; inset: 0; z-index: 2000; overflow: auto; }
+.phoneOverlay .authWrap { min-height: 100%; background: rgba(5, 8, 20, 0.82); }
+.phoneOverlay .authThemeBtn { display: none; }
 .authOldNameNote { font-size: 11px; line-height: 1.45; text-align: center; color: var(--text-dim); margin: 6px 0 2px; padding: 7px 10px; border-radius: 8px; border: 1px dashed color-mix(in srgb, var(--text-dim) 45%, transparent); }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--surface); flex-wrap: wrap; gap: 12px; }

@@ -23,7 +23,9 @@ export const BROKERS = {
   sim: { id: "sim", name: "Practice market", api: sim, site: "", needsSecret: false, keyLabel: "", simulated: true },
 };
 const STORE = "pr_broker";
-export const activeBroker = () => BROKERS[read(STORE)] || (angel.hasCredentials() ? BROKERS.angel : null);
+// Older installs saved an Angel One key without choosing a broker. Only a saved key of their own counts here:
+// PaperRally's built-in app key must not make every new user look as if they had chosen Angel One.
+export const activeBroker = () => BROKERS[read(STORE)] || (angel.ownKey() ? BROKERS.angel : null);
 export const chooseBroker = (id) => { write(STORE, id); try { window.dispatchEvent(new Event("pr-broker-changed")); } catch { /* no window */ } };
 export const isSimulated = () => !!activeBroker()?.simulated;
 // The market's clock: real time with a broker; the practice market's own clock without one (see sim.js).
