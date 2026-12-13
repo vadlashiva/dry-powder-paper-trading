@@ -170,26 +170,108 @@ function dayPath(symbol, i) {
 const tick = (v) => Math.round(v * 20) / 20; // 5-paisa tick
 const r2 = (b) => ({ o: tick(b.o), h: tick(b.h), l: tick(b.l), c: tick(b.c) });
 
-// Price now (or at `nowMs`): inside a session it moves within the current minute; outside, the last close.
-export function simQuote(symbol, nowMs = simNow()) {
+// Untrended price at `nowMs`: inside a session it moves within the current minute; outside, the last close.
+// Also returns the trading day it came from, so the previous close can be trended at its own time.
+function rawQuote(symbol, nowMs) {
   let d = istDayNum(nowMs);
   const minute = Math.floor((nowMs - sessionOpenMs(d)) / 60000);
   const today = isWeekday(d) && minute >= 0 ? tradeIndex(d) : null;
   if (today != null) {
     const day = dayPath(symbol, today);
-    if (minute >= MINUTES) return { price: tick(day.bars[MINUTES - 1].c), prevClose: tick(day.prevClose) };
+    if (minute >= MINUTES) return { price: day.bars[MINUTES - 1].c, prevClose: day.prevClose, d };
     const bar = day.bars[minute];
     const frac = ((nowMs - sessionOpenMs(d)) % 60000) / 60000;
     const jitter = normals(`${simKey(symbol)}|s${today}|${minute}|${Math.floor(frac * 12)}`, 1)[0];
     const sm = params(symbol).vol * 0.9 / Math.sqrt(MINUTES);
     const p = bar.o + (bar.c - bar.o) * frac;
-    return { price: tick(p * (1 + jitter * sm * 0.15)), prevClose: tick(day.prevClose) };
+    return { price: p * (1 + jitter * sm * 0.15), prevClose: day.prevClose, d };
   }
   // before today's open or on a weekend: the last finished session
   d = lastTradeDay(isWeekday(d) && minute < 0 ? d - 1 : d);
   const i = tradeIndex(d) ?? 0;
   const day = dayPath(symbol, i);
-  return { price: tick(day.bars[MINUTES - 1].c), prevClose: tick(day.prevClose) };
+  return { price: day.bars[MINUTES - 1].c, prevClose: day.prevClose, d };
+}
+
+/* ---- the trend the person chooses ---- */
+// "Set the trend": from the moment it is set, the practice market leans up, leans down, or holds in a range.
+// Stored on this device as a list of { mode, start } (practice-clock ms), so changing the trend never makes
+// prices jump: each new trend starts from the price the last one left.
+// Up/down: prices drift about 1.3 daily volatilities a session (about 1% a day net), on top of normal moves.
+// Sideways: moves are squeezed into a band of about 1.5 daily volatilities around the price at the start.
+const TREND = "pr_sim_trend";
+export const SIM_TRENDS = ["up", "down", "sideways"];
+const trendSegments = () => { const v = readJson(TREND); return Array.isArray(v) ? v.filter((x) => x && SIM_TRENDS.includes(x.mode) && x.start > 0) : []; };
+export const simTrend = () => trendSegments().slice(-1)[0]?.mode || "";
+export function setSimTrend(mode, at = simNow()) {
+  if (!SIM_TRENDS.includes(mode)) return;
+  const segs = trendSegments();
+  if (segs.length && segs[segs.length - 1].mode === mode) return;
+  const start = segs.length ? Math.max(at, segs[segs.length - 1].start + 1) : at;
+  write(TREND, JSON.stringify([...segs, { mode, start }]));
+  trendMemo.clear();
+  clockChanged();
+}
+export function clearSimTrend() { remove(TREND); trendMemo.clear(); }
+
+// Trading minutes from the start of the simulated history up to practice time t.
+function weekdaysBefore(d) {
+  if (d <= EPOCH_DAY) return 0;
+  const weeks = Math.floor((d - EPOCH_DAY) / 7);
+  let n = weeks * 5;
+  for (let x = EPOCH_DAY + weeks * 7; x < d; x++) if (isWeekday(x)) n++;
+  return n;
+}
+function sessionMinutes(t) {
+  const d = istDayNum(t);
+  const m = isWeekday(d) ? Math.min(MINUTES, Math.max(0, (t - sessionOpenMs(d)) / 60000)) : 0;
+  return weekdaysBefore(d) * MINUTES + m;
+}
+const trendSlope = (p) => (1.3 * p.vol * Math.max(0.5, Math.min(p.beta, 1.2))) / MINUTES; // log drift per trading minute
+const bandWidth = (p) => 1.5 * p.vol;
+// Log offset that the trends before segment k have built up, at segment k's start. Memoised per symbol.
+const trendMemo = new Map();
+function offsetAt(symbol, segs, k) {
+  if (k === 0) return 0;
+  const key = `${simKey(symbol)}|${k}|${segs[k].start}`;
+  if (trendMemo.has(key)) return trendMemo.get(key);
+  const p = params(symbol);
+  const prev = segs[k - 1];
+  const base = offsetAt(symbol, segs, k - 1);
+  let f = base;
+  if (prev.mode === "sideways") {
+    const dl = Math.log(rawQuote(symbol, segs[k].start).price) - Math.log(rawQuote(symbol, prev.start).price);
+    f += bandWidth(p) * Math.tanh(dl / bandWidth(p)) - dl;
+  } else {
+    f += (prev.mode === "up" ? 1 : -1) * trendSlope(p) * (sessionMinutes(segs[k].start) - sessionMinutes(prev.start));
+  }
+  trendMemo.set(key, f);
+  if (trendMemo.size > 2000) trendMemo.delete(trendMemo.keys().next().value);
+  return f;
+}
+// The trended value of an untrended price `v` seen at practice time t.
+function trendValue(symbol, v, t, segs = trendSegments()) {
+  if (!segs.length || t <= segs[0].start) return v;
+  let k = segs.length - 1;
+  while (k > 0 && segs[k].start >= t) k--;
+  const seg = segs[k];
+  const p = params(symbol);
+  const f0 = offsetAt(symbol, segs, k);
+  if (seg.mode === "sideways") {
+    const ls = Math.log(rawQuote(symbol, seg.start).price);
+    const w = bandWidth(p);
+    return Math.exp(ls + f0 + w * Math.tanh((Math.log(v) - ls) / w));
+  }
+  return v * Math.exp(f0 + (seg.mode === "up" ? 1 : -1) * trendSlope(p) * (sessionMinutes(t) - sessionMinutes(seg.start)));
+}
+const closeMsOf = (d) => sessionOpenMs(d) + MINUTES * 60000 - 1;
+
+// Price now (or at `nowMs`), with the chosen trend.
+export function simQuote(symbol, nowMs = simNow()) {
+  const segs = trendSegments();
+  const q = rawQuote(symbol, nowMs);
+  const prevAt = closeMsOf(lastTradeDay(q.d - 1));
+  return { price: tick(trendValue(symbol, q.price, nowMs, segs)), prevClose: tick(trendValue(symbol, q.prevClose, prevAt, segs)) };
 }
 
 const STEP = { "1m": 1, "5m": 5, "15m": 15, "30m": 30, "60m": 60, "1h": 60 };
@@ -197,6 +279,14 @@ const STEP = { "1m": 1, "5m": 5, "15m": 15, "30m": 30, "60m": 60, "1h": 60 };
 export function simCandles({ symbol, interval, fromMs, toMs }, nowMs = simNow()) {
   const end = Math.min(toMs, nowMs);
   const out = [];
+  const segs = trendSegments();
+  const live = () => rawQuote(symbol, nowMs).price;
+  // Trend a bar: the open at the bar's start, the rest at its end, keeping high >= open/close >= low.
+  const tb = (b, t0, t1) => {
+    if (!segs.length) return b;
+    const o = trendValue(symbol, b.o, t0, segs), c = trendValue(symbol, b.c, t1, segs);
+    return { o, c, h: Math.max(o, c, trendValue(symbol, b.h, t1, segs)), l: Math.min(o, c, trendValue(symbol, b.l, t1, segs)) };
+  };
   for (let d = istDayNum(fromMs); d <= istDayNum(end); d++) {
     const i = tradeIndex(d);
     if (i == null) continue;
@@ -206,8 +296,10 @@ export function simCandles({ symbol, interval, fromMs, toMs }, nowMs = simNow())
     const upto = Math.min(MINUTES, Math.floor((end - start) / 60000) + 1);
     if (interval === "1d" || interval === "1wk") {
       const bars = day.bars.slice(0, upto);
-      if (start + MINUTES * 60000 > nowMs) bars[bars.length - 1] = { ...bars[bars.length - 1], c: simQuote(symbol, nowMs).price };
-      out.push({ t: Math.floor(start / 1000), ...r2({ o: bars[0].o, h: Math.max(...bars.map((b) => b.h)), l: Math.min(...bars.map((b) => b.l)), c: bars[bars.length - 1].c }) });
+      if (start + MINUTES * 60000 > nowMs) bars[bars.length - 1] = { ...bars[bars.length - 1], c: live() };
+      const dayEnd = Math.min(start + upto * 60000 - 1, nowMs);
+      const tr = bars.map((b, k) => tb(b, start + k * 60000, Math.min(start + (k + 1) * 60000 - 1, dayEnd)));
+      out.push({ t: Math.floor(start / 1000), ...r2({ o: tr[0].o, h: Math.max(...tr.map((b) => b.h)), l: Math.min(...tr.map((b) => b.l)), c: tr[tr.length - 1].c }) });
       continue;
     }
     const step = STEP[interval] || 5;
@@ -216,8 +308,10 @@ export function simCandles({ symbol, interval, fromMs, toMs }, nowMs = simNow())
       if (t < fromMs) continue;
       const seg = day.bars.slice(k, Math.min(k + step, upto));
       let c = seg[seg.length - 1].c;
-      if (start + (k + step) * 60000 > nowMs && start + MINUTES * 60000 > nowMs) c = simQuote(symbol, nowMs).price; // the bar still forming
-      out.push({ t: Math.floor(t / 1000), ...r2({ o: seg[0].o, h: Math.max(c, ...seg.map((b) => b.h)), l: Math.min(c, ...seg.map((b) => b.l)), c }) });
+      const forming = start + (k + step) * 60000 > nowMs && start + MINUTES * 60000 > nowMs;
+      if (forming) c = live(); // the bar still forming
+      const t1 = forming ? nowMs : Math.min(t + step * 60000, start + upto * 60000) - 1;
+      out.push({ t: Math.floor(t / 1000), ...r2(tb({ o: seg[0].o, h: Math.max(c, ...seg.map((b) => b.h)), l: Math.min(c, ...seg.map((b) => b.l)), c }, t, t1)) });
     }
   }
   return out;

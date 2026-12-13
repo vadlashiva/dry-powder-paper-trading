@@ -70,7 +70,7 @@ const POSITIONS = [
   { name: "TCS", qty: 8, avg: 3291.0, ltp: 3342.75 },
 ];
 
-export function AppPreview({ brand, onConnect, onPractice }) {
+export function AppPreview({ brand, onConnect, onPractice, onBack = undefined }) {
   const [tab, setTab] = useState("chart");
   const [locked, setLocked] = useState(false);
   const candles = useMemo(sampleCandles, []);
@@ -84,6 +84,7 @@ export function AppPreview({ brand, onConnect, onPractice }) {
 
   return (
     <div className="authCard pvCard">
+      {onBack && <button type="button" className="setupBack" onClick={() => { track("setup_back", { label: "preview" }); onBack(); }}>← Back</button>}
       {brand}
       <h1>Take a look around</h1>
       <div className="authSub">This is how PaperRally works. You start trading once your broker is connected.</div>

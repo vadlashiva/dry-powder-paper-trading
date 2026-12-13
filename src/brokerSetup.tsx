@@ -23,6 +23,13 @@ function StepShot({ broker, step }) {
 
 const TEXT = {
   en: {
+    goBack: "Back", backSignIn: "Back to sign in",
+    startTitle: "How do you want to practise?", startSub: "Pick one. You can switch any time.",
+    realBtn: "Real market", realSub: "Live NSE prices from your own broker account (Angel One, FYERS and others).",
+    simBtn: "Simulated market", simSub: "Practice prices, no broker needed. You choose the trend.",
+    trendTitle: "Set the trend", trendSub: "Choose how the simulated market should move. You can change it any time from the practice bar.",
+    trendLabel: "Trend", trendUp: "Uptrend: prices rise", trendDown: "Downtrend: prices fall", trendSide: "Sideways: prices stay in a range",
+    startSim: "Start simulated market",
     oneTapYes: "Yes, log in with Angel One",
     oneTapNote: "You log in on Angel One's own page with your client ID, PIN and the code it asks for, then come straight back here. No app to create, no key to copy.",
     ownKey: "Use my own SmartAPI key instead",
@@ -100,6 +107,13 @@ const TEXT = {
     connecting: "Connecting…",
   },
   hi: {
+    goBack: "पीछे", backSignIn: "साइन-इन पर वापस",
+    startTitle: "आप कैसे अभ्यास करना चाहते हैं?", startSub: "एक चुनें। आप कभी भी बदल सकते हैं।",
+    realBtn: "असली मार्केट", realSub: "आपके अपने ब्रोकर खाते (Angel One, FYERS आदि) से लाइव NSE भाव।",
+    simBtn: "सिम्युलेटेड मार्केट", simSub: "अभ्यास के भाव, ब्रोकर की ज़रूरत नहीं। ट्रेंड आप चुनें।",
+    trendTitle: "ट्रेंड चुनें", trendSub: "सिम्युलेटेड मार्केट कैसे चले, यह चुनें। प्रैक्टिस बार से इसे कभी भी बदल सकते हैं।",
+    trendLabel: "ट्रेंड", trendUp: "अपट्रेंड: भाव बढ़ेंगे", trendDown: "डाउनट्रेंड: भाव गिरेंगे", trendSide: "साइडवेज़: भाव एक दायरे में रहेंगे",
+    startSim: "सिम्युलेटेड मार्केट शुरू करें",
     oneTapYes: "हाँ, Angel One से लॉगिन करें",
     oneTapNote: "आप Angel One के अपने पेज पर अपनी क्लाइंट ID, PIN और माँगे गए कोड से लॉगिन करते हैं, फिर सीधे यहाँ लौट आते हैं। न ऐप बनाना, न key कॉपी करना।",
     ownKey: "इसकी जगह अपनी SmartAPI key इस्तेमाल करें",
@@ -177,6 +191,13 @@ const TEXT = {
     connecting: "जुड़ रहा है…",
   },
   kn: {
+    goBack: "ಹಿಂದೆ", backSignIn: "ಸೈನ್-ಇನ್‌ಗೆ ಹಿಂತಿರುಗಿ",
+    startTitle: "ನೀವು ಹೇಗೆ ಅಭ್ಯಾಸ ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?", startSub: "ಒಂದನ್ನು ಆರಿಸಿ. ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಾಯಿಸಬಹುದು.",
+    realBtn: "ನಿಜವಾದ ಮಾರುಕಟ್ಟೆ", realSub: "ನಿಮ್ಮ ಸ್ವಂತ ಬ್ರೋಕರ್ ಖಾತೆಯಿಂದ (Angel One, FYERS ಇತ್ಯಾದಿ) ಲೈವ್ NSE ಬೆಲೆಗಳು.",
+    simBtn: "ಸಿಮ್ಯುಲೇಟೆಡ್ ಮಾರುಕಟ್ಟೆ", simSub: "ಅಭ್ಯಾಸದ ಬೆಲೆಗಳು, ಬ್ರೋಕರ್ ಬೇಡ. ಟ್ರೆಂಡ್ ನೀವೇ ಆರಿಸಿ.",
+    trendTitle: "ಟ್ರೆಂಡ್ ಆರಿಸಿ", trendSub: "ಸಿಮ್ಯುಲೇಟೆಡ್ ಮಾರುಕಟ್ಟೆ ಹೇಗೆ ಚಲಿಸಬೇಕು ಎಂದು ಆರಿಸಿ. ಪ್ರಾಕ್ಟೀಸ್ ಬಾರ್‌ನಿಂದ ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಾಯಿಸಬಹುದು.",
+    trendLabel: "ಟ್ರೆಂಡ್", trendUp: "ಏರುಗತಿ: ಬೆಲೆಗಳು ಏರುತ್ತವೆ", trendDown: "ಇಳಿಗತಿ: ಬೆಲೆಗಳು ಇಳಿಯುತ್ತವೆ", trendSide: "ಸಮತಟ್ಟು: ಬೆಲೆಗಳು ಒಂದು ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ಇರುತ್ತವೆ",
+    startSim: "ಸಿಮ್ಯುಲೇಟೆಡ್ ಮಾರುಕಟ್ಟೆ ಆರಂಭಿಸಿ",
     oneTapYes: "ಹೌದು, Angel One ನಿಂದ ಲಾಗಿನ್ ಮಾಡಿ",
     oneTapNote: "Angel One ನ ಸ್ವಂತ ಪುಟದಲ್ಲಿ ನಿಮ್ಮ ಕ್ಲೈಂಟ್ ID, PIN ಮತ್ತು ಅದು ಕೇಳುವ ಕೋಡ್‌ನಿಂದ ಲಾಗಿನ್ ಮಾಡಿ, ನಂತರ ನೇರವಾಗಿ ಇಲ್ಲಿಗೆ ಮರಳುತ್ತೀರಿ. ಆ್ಯಪ್ ರಚಿಸುವುದಿಲ್ಲ, key ನಕಲಿಸುವುದಿಲ್ಲ.",
     ownKey: "ಬದಲಿಗೆ ನನ್ನದೇ SmartAPI key ಬಳಸಿ",
@@ -285,6 +306,59 @@ function useSetupLang() {
   return { lang, t: TEXT[lang], langs };
 }
 
+// A "Back" button at the top of every setup screen.
+function BackTop({ t, onBack, label = "" }) {
+  if (!onBack) return null;
+  return <button type="button" className="setupBack" onClick={() => { track("setup_back", { label: label || "back" }); onBack(); }}>← {label || t.goBack}</button>;
+}
+
+// First screen after signing in: real market (connect a broker) or simulated market.
+export function MarketChoice({ brand, onReal, onSim, onBack }) {
+  const { t, langs } = useSetupLang();
+  return (
+    <div className="authCard angelCard">
+      <BackTop t={t} onBack={onBack} label={t.backSignIn} />
+      {brand}{langs}
+      <h1>{t.startTitle}</h1>
+      <div className="authSub">{t.startSub}</div>
+      <div className="marketChoices">
+        <button type="button" className="marketChoice marketChoiceReal" onClick={() => { track("start_choice", { choice: "real" }); onReal(); }}>
+          <span className="marketChoiceIcon" aria-hidden="true">📈</span>
+          <span><b>{t.realBtn}</b><span className="dim">{t.realSub}</span></span>
+        </button>
+        <button type="button" className="marketChoice marketChoiceSim" onClick={() => { track("start_choice", { choice: "sim" }); onSim(); }}>
+          <span className="marketChoiceIcon" aria-hidden="true">🎯</span>
+          <span><b>{t.simBtn}</b><span className="dim">{t.simSub}</span></span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export const trendLabel = (t, mode) => ({ up: t.trendUp, down: t.trendDown, sideways: t.trendSide }[mode] || "");
+export const TREND_TEXT = (lang) => TEXT[lang] || TEXT.en;
+
+// Simulated market: choose the trend, then start.
+export function SimTrendPicker({ brand, onStart, onBack, initial = "up" }) {
+  const { t, langs } = useSetupLang();
+  const [mode, setMode] = useState(initial || "up");
+  return (
+    <div className="authCard angelCard">
+      <BackTop t={t} onBack={onBack} />
+      {brand}{langs}
+      <h1>{t.trendTitle}</h1>
+      <div className="authSub">{t.trendSub}</div>
+      <label htmlFor="simTrend">{t.trendLabel}</label>
+      <select id="simTrend" className="trendSelect" value={mode} onChange={(e) => setMode(e.target.value)}>
+        <option value="up">{t.trendUp}</option>
+        <option value="down">{t.trendDown}</option>
+        <option value="sideways">{t.trendSide}</option>
+      </select>
+      <button type="button" className="btn btnBull authSubmit" onClick={() => { track("sim_trend_chosen", { mode, from: "start" }); onStart(mode); }}>{t.startSim}</button>
+    </div>
+  );
+}
+
 // First question for a new user: do they already have an Angel One account?
 export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice, onFyers = undefined, oneTap = false, onOwnKey = undefined }) {
   const { lang, t, langs } = useSetupLang();
@@ -292,6 +366,7 @@ export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice, onF
   if (noAccount) {
     return (
       <div className="authCard angelCard">
+        <BackTop t={t} onBack={() => setNoAccount(false)} />
         {brand}{langs}
         <h1>{t.noTitle}</h1>
         <div className="authSub">{t.noSub}</div>
@@ -301,13 +376,12 @@ export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice, onF
         </div>
         {onPractice && <PracticeBox t={t} onPractice={() => onPractice("no_account")} />}
         <button type="button" className="setupLink" onClick={() => { track("setup_other_broker", { from: "no_account" }); onOther(); }}>{t.other}</button>
-        <br />
-        <button type="button" className="setupLink" onClick={onBack}>{t.backPreview}</button>
       </div>
     );
   }
   return (
     <div className="authCard angelCard">
+      <BackTop t={t} onBack={onBack} />
       {brand}{langs}
       <h1>{t.qTitle}</h1>
       <div className="authSub">{t.qSub}</div>
@@ -321,8 +395,6 @@ export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice, onF
       {onPractice && <PracticeBox t={t} onPractice={() => onPractice("question")} />}
       <button type="button" className="setupLink" onClick={() => { track("setup_other_broker", { from: "question" }); onOther(); }}>{t.other}</button>
       {oneTap && onOwnKey && <><br /><button type="button" className="setupLink" onClick={() => { track("setup_own_key", { from: "question" }); onOwnKey(); }}>{t.ownKey}</button></>}
-      <br />
-      <button type="button" className="setupLink" onClick={onBack}>{t.backPreview}</button>
     </div>
   );
 }
@@ -423,7 +495,7 @@ function openBrokerSite(e, url) {
   brokerWin = win;
 }
 
-export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnect, onReconnect, onForget, onPreview, brand, onPractice = undefined, supportHref = "", firstLogin = false, onOwnKey = undefined }) {
+export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnect, onReconnect, onForget, onPreview, brand, onPractice = undefined, supportHref = "", firstLogin = false, onOwnKey = undefined, onBack = undefined }) {
   const { lang, t, langs } = useSetupLang();
   const stepKey = `pr_setup_step_${broker?.id || ""}`;
   const [step, setStepRaw] = useState(() => { try { return Math.min(3, Math.max(1, +localStorage.getItem(stepKey) || 1)); } catch { return 1; } });
@@ -563,6 +635,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
   if (!broker) {
     return (
       <div className="authCard angelCard">
+        <BackTop t={t} onBack={onBack} />
         {brand}{langs}
         <h1>{t.choose}</h1>
         <div className="authSub">{t.chooseSub}</div>
@@ -579,6 +652,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
   if (hasKey && broker.formLogin) {
     return (
       <form className="authCard angelCard" onSubmit={reconnectWithForm}>
+        <BackTop t={t} onBack={onBack} />
         {brand}{langs}
         <h1>{t.reconnectTitle(name)}</h1>
         <div className="authSub">{t.kotakReconnectSub}</div>
@@ -592,6 +666,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
   if (hasKey) {
     return (
       <div className="authCard angelCard">
+        <BackTop t={t} onBack={onBack} />
         {brand}{langs}
         <h1>{firstLogin ? t.loginTitle : t.reconnectTitle(name)}</h1>
         <div className="authSub">{firstLogin ? t.loginSub : t.reconnectSub(name)}</div>
@@ -616,6 +691,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
   );
   return (
     <form className="authCard angelCard" onSubmit={submit}>
+      <BackTop t={t} onBack={step > 1 ? () => setStep(step - 1) : onBack} />
       {brand}{langs}
       <h1>{t.title}</h1>
       <div className="authSub">{t.intro}</div>
