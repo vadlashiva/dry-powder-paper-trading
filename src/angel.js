@@ -18,7 +18,15 @@ const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage
 const remove = (k) => { try { localStorage.removeItem(k); } catch { /* storage unavailable */ } };
 const istDay = (ms = Date.now()) => new Date(ms + IST_MS).toISOString().slice(0, 10);
 
-export const getApiKey = () => read(KEY_STORE) || "";
+// PaperRally's own SmartAPI app (set REACT_APP_ANGEL_APP_KEY in Vercel). With it, anyone with an Angel One
+// account connects in one step: they log in on Angel One's own page and come straight back, with no app to
+// create and no key to copy. Prices still come from their own login session. Someone who saved their own
+// SmartAPI key keeps using it. An API key is not a secret: Angel One's login link carries it in the address.
+export const APP_KEY = (process.env.REACT_APP_ANGEL_APP_KEY || "").trim();
+export const oneTapAvailable = () => !!APP_KEY;
+export const ownKey = () => read(KEY_STORE) || "";
+export const usesAppKey = () => !ownKey() && !!APP_KEY;
+export const getApiKey = () => ownKey() || APP_KEY;
 export const setApiKey = (key) => write(KEY_STORE, key.trim());
 export function clearConnection() { remove(SESSION_STORE); }
 export function forgetCredentials() { remove(KEY_STORE); remove(SESSION_STORE); }

@@ -23,6 +23,10 @@ function StepShot({ broker, step }) {
 
 const TEXT = {
   en: {
+    oneTapYes: "Yes, log in with Angel One",
+    oneTapNote: "You log in on Angel One's own page with your client ID, PIN and the code it asks for, then come straight back here. No app to create, no key to copy.",
+    ownKey: "Use my own SmartAPI key instead",
+    loginTitle: "Log in with Angel One", loginSub: "Log in on Angel One's own page with your client ID, PIN and the code it asks for. You'll come straight back here, connected.", loginBtn: "Log in with Angel One",
     newTab: "Opens in a new tab. Come back to this tab when you are done.",
     backT: "Welcome back!", back2: "Copy the app name and redirect URL below into the broker site.", back3: "Copied your key? Paste it in the box below.", backTo: (b) => `Switch to ${b} tab`,
     practice: "Practise now with a simulated market", practiceSub: "No broker needed. Prices are simulated, not real, and you can connect your broker any time for live prices.",
@@ -96,6 +100,10 @@ const TEXT = {
     connecting: "Connecting…",
   },
   hi: {
+    oneTapYes: "हाँ, Angel One से लॉगिन करें",
+    oneTapNote: "आप Angel One के अपने पेज पर अपनी क्लाइंट ID, PIN और माँगे गए कोड से लॉगिन करते हैं, फिर सीधे यहाँ लौट आते हैं। न ऐप बनाना, न key कॉपी करना।",
+    ownKey: "इसकी जगह अपनी SmartAPI key इस्तेमाल करें",
+    loginTitle: "Angel One से लॉगिन करें", loginSub: "Angel One के अपने पेज पर अपनी क्लाइंट ID, PIN और माँगे गए कोड से लॉगिन करें। आप जुड़कर सीधे यहाँ लौट आएँगे।", loginBtn: "Angel One से लॉगिन करें",
     newTab: "नए टैब में खुलेगा। काम पूरा होने पर इस टैब पर वापस आएँ।",
     backT: "वापसी पर स्वागत है!", back2: "नीचे दिया ऐप नाम और रीडायरेक्ट URL ब्रोकर साइट में कॉपी करें।", back3: "Key कॉपी कर ली? नीचे के बॉक्स में पेस्ट करें।", backTo: (b) => `${b} टैब पर जाएँ`,
     practice: "अभी सिम्युलेटेड मार्केट में अभ्यास करें", practiceSub: "किसी ब्रोकर की ज़रूरत नहीं। कीमतें सिम्युलेटेड हैं, असली नहीं; लाइव कीमतों के लिए कभी भी अपना ब्रोकर जोड़ सकते हैं।",
@@ -169,6 +177,10 @@ const TEXT = {
     connecting: "जुड़ रहा है…",
   },
   kn: {
+    oneTapYes: "ಹೌದು, Angel One ನಿಂದ ಲಾಗಿನ್ ಮಾಡಿ",
+    oneTapNote: "Angel One ನ ಸ್ವಂತ ಪುಟದಲ್ಲಿ ನಿಮ್ಮ ಕ್ಲೈಂಟ್ ID, PIN ಮತ್ತು ಅದು ಕೇಳುವ ಕೋಡ್‌ನಿಂದ ಲಾಗಿನ್ ಮಾಡಿ, ನಂತರ ನೇರವಾಗಿ ಇಲ್ಲಿಗೆ ಮರಳುತ್ತೀರಿ. ಆ್ಯಪ್ ರಚಿಸುವುದಿಲ್ಲ, key ನಕಲಿಸುವುದಿಲ್ಲ.",
+    ownKey: "ಬದಲಿಗೆ ನನ್ನದೇ SmartAPI key ಬಳಸಿ",
+    loginTitle: "Angel One ನಿಂದ ಲಾಗಿನ್ ಮಾಡಿ", loginSub: "Angel One ನ ಸ್ವಂತ ಪುಟದಲ್ಲಿ ನಿಮ್ಮ ಕ್ಲೈಂಟ್ ID, PIN ಮತ್ತು ಅದು ಕೇಳುವ ಕೋಡ್‌ನಿಂದ ಲಾಗಿನ್ ಮಾಡಿ. ಸಂಪರ್ಕಗೊಂಡು ನೇರವಾಗಿ ಇಲ್ಲಿಗೆ ಮರಳುತ್ತೀರಿ.", loginBtn: "Angel One ನಿಂದ ಲಾಗಿನ್ ಮಾಡಿ",
     newTab: "ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ. ಕೆಲಸ ಮುಗಿದ ಮೇಲೆ ಈ ಟ್ಯಾಬ್‌ಗೆ ಹಿಂತಿರುಗಿ.",
     backT: "ಮರಳಿ ಸ್ವಾಗತ!", back2: "ಕೆಳಗಿನ ಆ್ಯಪ್ ಹೆಸರು ಮತ್ತು ರೀಡೈರೆಕ್ಟ್ URL ಅನ್ನು ಬ್ರೋಕರ್ ಸೈಟ್‌ಗೆ ಕಾಪಿ ಮಾಡಿ.", back3: "Key ಕಾಪಿ ಮಾಡಿದಿರಾ? ಕೆಳಗಿನ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ.", backTo: (b) => `${b} ಟ್ಯಾಬ್‌ಗೆ ಹೋಗಿ`,
     practice: "ಈಗಲೇ ಸಿಮ್ಯುಲೇಟೆಡ್ ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಅಭ್ಯಾಸ ಮಾಡಿ", practiceSub: "ಬ್ರೋಕರ್ ಬೇಕಿಲ್ಲ. ಬೆಲೆಗಳು ಸಿಮ್ಯುಲೇಟೆಡ್, ನಿಜವಲ್ಲ; ಲೈವ್ ಬೆಲೆಗಳಿಗಾಗಿ ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಮ್ಮ ಬ್ರೋಕರ್ ಸಂಪರ್ಕಿಸಬಹುದು.",
@@ -274,7 +286,7 @@ function useSetupLang() {
 }
 
 // First question for a new user: do they already have an Angel One account?
-export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice, onFyers = undefined }) {
+export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice, onFyers = undefined, oneTap = false, onOwnKey = undefined }) {
   const { lang, t, langs } = useSetupLang();
   const [noAccount, setNoAccount] = useState(false);
   if (noAccount) {
@@ -300,13 +312,15 @@ export function AccountQuestion({ brand, onYes, onOther, onBack, onPractice, onF
       <h1>{t.qTitle}</h1>
       <div className="authSub">{t.qSub}</div>
       <div className="setupChoices">
-        <button type="button" className="btn btnBull" onClick={() => { track("setup_has_account", { answer: "yes" }); onYes(); }}>{t.yes}</button>
+        <button type="button" className="btn btnBull" onClick={() => { track("setup_has_account", { answer: "yes", oneTap }); onYes(); }}>{oneTap ? t.oneTapYes : t.yes}</button>
         <button type="button" className="btn btnGhost" onClick={() => { track("setup_has_account", { answer: "no" }); setNoAccount(true); }}>{t.no}</button>
       </div>
+      {oneTap && <div className="dim angelNote">{t.oneTapNote}</div>}
       {onFyers && <button type="button" className="btn btnGhost setupFyers" onClick={() => { track("setup_has_account", { answer: "fyers" }); onFyers(); }}>{t.yesFyers}</button>}
       <SafetyBox lang={lang} />
       {onPractice && <PracticeBox t={t} onPractice={() => onPractice("question")} />}
       <button type="button" className="setupLink" onClick={() => { track("setup_other_broker", { from: "question" }); onOther(); }}>{t.other}</button>
+      {oneTap && onOwnKey && <><br /><button type="button" className="setupLink" onClick={() => { track("setup_own_key", { from: "question" }); onOwnKey(); }}>{t.ownKey}</button></>}
       <br />
       <button type="button" className="setupLink" onClick={onBack}>{t.backPreview}</button>
     </div>
@@ -409,7 +423,7 @@ function openBrokerSite(e, url) {
   brokerWin = win;
 }
 
-export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnect, onReconnect, onForget, onPreview, brand, onPractice = undefined, supportHref = "" }) {
+export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnect, onReconnect, onForget, onPreview, brand, onPractice = undefined, supportHref = "", firstLogin = false, onOwnKey = undefined }) {
   const { lang, t, langs } = useSetupLang();
   const stepKey = `pr_setup_step_${broker?.id || ""}`;
   const [step, setStepRaw] = useState(() => { try { return Math.min(3, Math.max(1, +localStorage.getItem(stepKey) || 1)); } catch { return 1; } });
@@ -579,11 +593,14 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
     return (
       <div className="authCard angelCard">
         {brand}{langs}
-        <h1>{t.reconnectTitle(name)}</h1>
-        <div className="authSub">{t.reconnectSub(name)}</div>
+        <h1>{firstLogin ? t.loginTitle : t.reconnectTitle(name)}</h1>
+        <div className="authSub">{firstLogin ? t.loginSub : t.reconnectSub(name)}</div>
         {error && <div className="authError" role="alert">{error}</div>}
-        <button type="button" className="btn btnBull authSubmit" onClick={() => { track("reconnect_click", { broker: broker.id }); onReconnect(); }}>{t.reconnect(name)}</button>
+        <button type="button" className="btn btnBull authSubmit" onClick={() => { track(firstLogin ? "setup_one_tap_click" : "reconnect_click", { broker: broker.id }); onReconnect(); }}>{firstLogin ? t.loginBtn : t.reconnect(name)}</button>
         <div className="dim angelNote">{t.note(name)}</div>
+        {firstLogin && onPractice && <PracticeBox t={t} onPractice={() => onPractice("one_tap")} />}
+        {firstLogin && onOwnKey && <button type="button" className="setupLink" onClick={() => { track("setup_own_key", { from: "login" }); onOwnKey(); }}>{t.ownKey}</button>}
+        {firstLogin && onOwnKey && <br />}
         <button type="button" className="setupLink" onClick={() => { track("setup_change_key", { broker: broker.id }); onForget(); }}>{t.changeKey}</button>
       </div>
     );
