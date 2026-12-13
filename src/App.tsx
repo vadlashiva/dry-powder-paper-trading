@@ -1160,6 +1160,8 @@ async function fetchYahooDay(symbol, dateISO) {
 }
 
 const REPLAY_CANDLE_MS = 5 * 60 * 1000;
+// Practice-market (no broker) users on Free can replay this many simulated past days before Replay asks for Pro.
+const SIM_FREE_REPLAYS = 2;
 const REPLAY_CHANNEL = "paperrally-replay";
 
 // Today's date in India (YYYY-MM-DD).
@@ -2580,6 +2582,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const [trailOn, setTrailOn] = useState(false);
   const [pickingPriceFromChart, setPickingPriceFromChart] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState("button");
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountPhone, setAccountPhone] = useState(null);
   const openAccount = async () => {
@@ -3346,11 +3349,24 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     track("trade", { option: /\b(BTO|STO|STC|BTC)\b/.test(label), replay: replayActiveRef.current, close: realized != null });
   };
 
+  const simReplayKey = `pr_sim_replays_${userId}`;
+  const [simReplayCount, setSimReplayCount] = useState(() => { try { return Number(localStorage.getItem(simReplayKey)) || 0; } catch { return 0; } });
+  const simReplaysUsed = () => { try { return Number(localStorage.getItem(simReplayKey)) || 0; } catch { return simReplayCount; } };
+  const simReplaysLeft = Math.max(0, SIM_FREE_REPLAYS - simReplayCount);
+
   // opts.focus: symbol to open once replay starts (e.g. RELIANCE.NS for a first trade).
   // opts.quiet: skip the toast (the first-trade card explains replay instead).
   // Resolves true once replay is running, false otherwise.
   const startReplay = async (dayArg, opts = {}) => {
-    if (isSimulated()) return showToast("Replay uses real past prices from your own broker. Connect a broker to replay a day.", "bear");
+    // No broker: Replay runs on the practice market's own simulated past days (no real prices).
+    // Free users get a few of these; after that Replay is a Pro feature. Restarting the same day is free.
+    const sim = isSimulated();
+    const restarting = replayActiveRef.current;
+    if (sim && !isPro && !restarting && simReplaysUsed() >= SIM_FREE_REPLAYS) {
+      track("sim_replay_locked");
+      openUpgrade("replay");
+      return false;
+    }
     const replayDay = typeof dayArg === "string" ? dayArg : replayDayRef.current;
     if (!replayDay) return showToast("Pick a date first", "bear");
     setReplayDay(replayDay);
@@ -3376,12 +3392,17 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     setReplayClock(dayStart);
     setReplayRunning(true);
     setReplayActive(true);
+    if (sim && !restarting) { const n = simReplaysUsed() + 1; try { localStorage.setItem(simReplayKey, String(n)); } catch { /* storage unavailable */ } setSimReplayCount(n); track("sim_replay_start", { n, pro: !!isPro }); }
     if (opts.focus && bySym[opts.focus]) setSelected(opts.focus);
     else if (!selected || !bySym[selected]) setSelected(bySym["^NSEI"] ? "^NSEI" : Object.keys(bySym)[0]);
     setTab("trade");
-    if (!opts.quiet) showToast(`Replaying ${new Date(dayStart).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} from the 9:15 AM open — trade as if it's live`, "bull");
+    if (!opts.quiet && sim) showToast(`Replaying a simulated ${new Date(dayStart).toLocaleDateString("en-IN", { weekday: "long" })} from 9:15 AM: practice prices, not real ones`, "bull");
+    else if (!opts.quiet) showToast(`Replaying ${new Date(dayStart).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} from the 9:15 AM open — trade as if it's live`, "bull");
     return true;
   };
+
+  // Every "Upgrade" moment goes through here, so we know which feature made someone want Pro.
+  const openUpgrade = (reason = "button") => { setUpgradeReason(reason); track("upgrade_open", { reason, inTrial: !!inTrial }); setUpgradeModalOpen(true); };
 
   const startReplayRef = useRef(startReplay);
   startReplayRef.current = startReplay;
@@ -4338,7 +4359,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     ["history", "History"],
     ["perf", "Performance"],
     ["leaderboard", "Leaderboard"],
-    ...(practiceMode ? [] : [["replay", "Replay"]]),
+    ["replay", "Replay"],
   ];
   // "Why did you take this trade?" sits in the order box, or below the chart once the phone order screen has closed.
   const renderTagPrompt = () => {
@@ -5491,12 +5512,18 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
               : <ProLockPanel title="Strategies is a Pro feature" description="Check if a YouTube trading strategy really works, test your own rules on past days, build multi-leg option strategies, see payoff charts and backtest them on past index prices." onUpgrade={() => setUpgradeModalOpen(true)} />
           )}
 
-          {tab === "replay" && !practiceMode && (
+          {tab === "replay" && (
             <div className="replayWrap">
               <div className="replayControls">
                 {!replayActive ? (
                   <>
-                    <h3 className="replayTitle">Replay a past trading day</h3>
+                    <h3 className="replayTitle">{practiceMode ? "Replay a past practice day" : "Replay a past trading day"}</h3>
+                    {practiceMode && (
+                      <div className="replaySimNote">
+                        Practice-market prices are simulated, so this replays a simulated day, not real NSE prices. Connect your own broker to replay real past days.
+                        {!isPro && <> <b>{simReplaysLeft > 0 ? `${simReplaysLeft} free replay${simReplaysLeft === 1 ? "" : "s"} left.` : "Your free replays are used up."}</b> Pro gives unlimited replays.</>}
+                      </div>
+                    )}
                     <div className="replayControlsRow">
                       <div className="replayField">
                         <label>Date</label>
@@ -7304,6 +7331,7 @@ const CSS = `
 .replayField label { font-size: 11px; color: var(--text-dim); }
 .replayLoadBtn { flex: none; padding: 9px 20px; }
 .replayHint { margin-top: 12px; font-size: 11.5px; line-height: 1.6; max-width: 70ch; }
+.replaySimNote { margin: 6px 0 12px; padding: 9px 12px; border-radius: 8px; font-size: 12px; line-height: 1.55; max-width: 70ch; background: rgba(245, 180, 60, 0.12); border: 1px solid rgba(245, 180, 60, 0.35); }
 .replayStats { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
 .replayResetBtn { margin-left: auto; }
 .alertStatus { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
@@ -8153,6 +8181,13 @@ a.resetBtn { text-decoration: none; }
 .tgtTag { color: var(--bull); }
 .rtGate { padding: 16px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .rtGate .btn { display: inline-flex; margin-top: 6px; text-decoration: none; }
+.rtSample { margin: 12px 0; padding: 12px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.rtSampleTag { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; }
+.rtSampleTitle { font-weight: 600; margin: 4px 0 8px; font-size: 13px; }
+.rtSampleGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rtSampleGrid div { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
+.rtSampleGrid b { font-family: "JetBrains Mono", monospace; font-size: 14px; }
+@media (max-width: 560px) { .rtSampleGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .rtVerdict { font-size: 16px; font-weight: 600; margin: 10px 0 8px; }
 .rtFlash { position: sticky; bottom: 8px; z-index: 5; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,0.18); animation: rtFlashIn 0.9s ease-out; }
 .rtFlash.up { border-color: color-mix(in srgb, var(--bull) 55%, transparent); --flash: var(--bull); }

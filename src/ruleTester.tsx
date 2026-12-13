@@ -404,6 +404,17 @@ export function RuleTester({ api }) {
       <h4 style={{ marginTop: 0 }}>Connect your discount broker to use the Rule tester</h4>
       <p className="stratDesc">The Rule tester checks your rule on months of real past 5-minute candles, so it needs your own free broker connection, the same as Replay. You're on the practice market now.</p>
       <p className="stratDesc dim">Works with Angel One, FYERS, Upstox, Kotak Neo, ICICI Direct and Shoonya. Their market-data APIs are free, and setup takes about 5 minutes. Your practice trades stay as they are.</p>
+      <div className="rtSample" aria-label="Example of a Rule tester result">
+        <div className="rtSampleTag">Example only · illustrative numbers, not a real test</div>
+        <div className="rtSampleTitle">15-minute opening candle breakout · NIFTY · 3 months</div>
+        <div className="rtSampleGrid">
+          <div><span>Trades</span><b>58</b></div>
+          <div><span>Win rate</span><b>41%</b></div>
+          <div><span>Avg win : loss</span><b>1.9 : 1</b></div>
+          <div><span>Net, 1 lot</span><b>+₹6,240</b></div>
+        </div>
+        <p className="dim" style={{ margin: "8px 0 0" }}>With your broker connected you get this for any rule, on real candles, plus a day-by-day list showing whether the stop or the target came first.</p>
+      </div>
       <a className="btn btnBull" href="/?connect=1" onClick={() => track("rule_tester_connect_click")}>Connect your broker</a>
     </div>
   );
