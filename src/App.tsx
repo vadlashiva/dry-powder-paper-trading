@@ -4521,10 +4521,16 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
           <Stat label="Total P&L" value={pricesReady ? fmtMoney(dayPnl, 0) : "Loading…"} tone={pricesReady ? (dayPnl >= 0 ? "bull" : "bear") : ""} />
           <Stat className="statSecondary" label="Realized" value={pricesReady ? fmtMoney(realizedPnl, 0) : "…"} tone={pricesReady ? (realizedPnl >= 0 ? "bull" : "bear") : ""} />
           <Stat className="statSecondary" label="Unrealized" value={pricesReady ? fmtMoney(unrealizedPnl, 0) : "…"} tone={pricesReady ? (unrealizedPnl >= 0 ? "bull" : "bear") : ""} />
-          {/* Where the prices come from, top right. */}
-          <div className={`feedBadge ${replayActive ? "feedReplay" : practiceMode ? "feedSim" : "feedLive"}`} title={replayActive ? "Replay: past session prices" : practiceMode ? "Practice market: simulated prices, not real NSE data" : `Prices from your ${activeBroker()?.name ?? "broker"} connection`}>
-            <Activity size={13} className={quotes[selected]?.live ? "liveDot" : "liveDotOff"} />
-            <span>{replayActive ? "Replay prices" : practiceMode ? "Simulated prices" : <>Live prices · <b>{activeBroker()?.name ?? "Broker"}</b></>}</span>
+          {/* Top right, one badge: where the prices come from, and the plan (Unlock / Go Pro / Upgrade, or PRO).
+              Upgrade is available from day 1. During the free week, paying adds 30 days after the free week ends. */}
+          <div className={`feedBadge ${replayActive ? "feedReplay" : practiceMode ? "feedSim" : "feedLive"}`}>
+            <span className="feedSrc" title={replayActive ? "Replay: past session prices" : practiceMode ? "Practice market: simulated prices, not real NSE data" : `Prices from your ${activeBroker()?.name ?? "broker"} connection`}>
+              <Activity size={13} className={quotes[selected]?.live ? "liveDot" : "liveDotOff"} />
+              <span>{replayActive ? "Replay prices" : practiceMode ? "Simulated prices" : <>Live<span className="feedWord"> prices</span> · <b>{activeBroker()?.name ?? "Broker"}</b></>}</span>
+            </span>
+            {isPaidPro
+              ? <span className="feedPlan feedPro">PRO</span>
+              : <button type="button" className="feedPlan feedUpgrade" onClick={() => openUpgrade("topbar")}><Sparkles size={13} /> {phoneUnlock ? `Unlock ${phoneTrialDays} day${phoneTrialDays === 1 ? "" : "s"} free` : inTrial ? "Go Pro" : "Upgrade to Pro"}</button>}
           </div>
         </div>
         <div className="topbarActions">
@@ -4533,10 +4539,6 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
             {isPaidPro && <span className="proBadge">PRO</span>}
             {inTrial && <span className="proBadge proBadgeTrial" title="Every feature is free during your first week">ALL FREE · {trialDaysLeft}D LEFT</span>}
           </button>
-          {/* Upgrade is available from day 1. During the free week, paying adds 30 days after the free week ends. */}
-          {!isPaidPro && (
-            <button className="upgradeBtn" onClick={() => openUpgrade("topbar")}><Sparkles size={13} /> {phoneUnlock ? `Unlock ${phoneTrialDays} day${phoneTrialDays === 1 ? "" : "s"} free` : inTrial ? "Go Pro" : "Upgrade to Pro"}</button>
-          )}
           <span className="topbarSep" aria-hidden="true" />
           {!install.standalone && (install.canInstall || install.platform !== "desktop") && <button className="resetBtn installBtn hlBtn" onClick={doInstall} title="Install PaperRally as an app"><Smartphone size={14} /> Install app</button>}
           <a className="resetBtn feedbackBtn hlBtn" href={feedbackHref} title="Tell us what to improve"><MessageSquare size={14} /> Feedback</a>
@@ -7086,8 +7088,13 @@ const CSS = `
 .brandIcon { color: var(--amber); }
 .brandSub { font-family: 'Inter'; font-weight: 400; font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-left: 4px; }
 .stats { display: flex; gap: 28px; flex-wrap: wrap; align-items: center; }
-.feedBadge { display: inline-flex; align-items: center; gap: 7px; align-self: center; padding: 7px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--text); border: 1px solid var(--border); background: var(--surface-2, var(--surface)); white-space: nowrap; }
+.feedBadge { display: inline-flex; align-items: stretch; gap: 0; align-self: center; padding: 0; overflow: hidden; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--text); border: 1px solid var(--border); background: var(--surface-2, var(--surface)); white-space: nowrap; }
 .feedBadge b { font-weight: 700; }
+.feedSrc { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; }
+.feedPlan { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font: inherit; font-size: 13.5px; font-weight: 700; border: none; border-left: 1px solid var(--border); }
+.feedUpgrade { background: var(--amber, #f5b942); color: #241800; cursor: pointer; }
+.feedUpgrade:hover { filter: brightness(1.08); }
+.feedPro { background: color-mix(in srgb, var(--accent) 25%, var(--surface)); color: var(--text); }
 .feedLive { border-color: color-mix(in srgb, var(--bull) 55%, var(--border)); background: color-mix(in srgb, var(--bull) 12%, var(--surface)); }
 .feedSim { border-color: color-mix(in srgb, var(--amber, #f5b942) 55%, var(--border)); background: color-mix(in srgb, var(--amber, #f5b942) 12%, var(--surface)); }
 .feedReplay { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
@@ -8301,6 +8308,12 @@ a.resetBtn { text-decoration: none; }
   .stat { padding: 2px 0; min-width: 0; }
   .statLabel { font-size: 10px; }
   .statValue { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* price source + plan: one full-width badge under the three numbers */
+  .feedBadge { grid-column: 1 / -1; width: 100%; margin-top: 6px; }
+  .feedSrc { flex: 1; min-width: 0; font-size: 14px; }
+  .feedSrc > span { overflow: hidden; text-overflow: ellipsis; }
+  .feedPlan { flex-shrink: 0; justify-content: center; font-size: 14px; }
+  .feedWord { display: none; }
 
   /* trade screen fits the phone width (the chart can't push the order ticket off-screen) */
   .tradeGrid { grid-template-columns: minmax(0, 1fr) !important; }
