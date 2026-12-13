@@ -4521,6 +4521,11 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
           <Stat label="Total P&L" value={pricesReady ? fmtMoney(dayPnl, 0) : "Loading…"} tone={pricesReady ? (dayPnl >= 0 ? "bull" : "bear") : ""} />
           <Stat className="statSecondary" label="Realized" value={pricesReady ? fmtMoney(realizedPnl, 0) : "…"} tone={pricesReady ? (realizedPnl >= 0 ? "bull" : "bear") : ""} />
           <Stat className="statSecondary" label="Unrealized" value={pricesReady ? fmtMoney(unrealizedPnl, 0) : "…"} tone={pricesReady ? (unrealizedPnl >= 0 ? "bull" : "bear") : ""} />
+          {/* Where the prices come from, top right. */}
+          <div className={`feedBadge ${replayActive ? "feedReplay" : practiceMode ? "feedSim" : "feedLive"}`} title={replayActive ? "Replay: past session prices" : practiceMode ? "Practice market: simulated prices, not real NSE data" : `Prices from your ${activeBroker()?.name ?? "broker"} connection`}>
+            <Activity size={13} className={quotes[selected]?.live ? "liveDot" : "liveDotOff"} />
+            <span>{replayActive ? "Replay prices" : practiceMode ? "Simulated prices" : <>Live prices · <b>{activeBroker()?.name ?? "Broker"}</b></>}</span>
+          </div>
         </div>
         <div className="topbarActions">
           <button type="button" className="userBadge userBadgeBtn" onClick={openAccount} title="View your account details">
@@ -4679,10 +4684,6 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
             {["ALL", "NSE", "BSE", "INDEX"].map((ex) => (
               <button key={ex} className={`exTab ${exchangeFilter === ex ? "exTabActive" : ""}`} onClick={() => setExchangeFilter(ex)}>{ex === "INDEX" ? "Index" : ex}</button>
             ))}
-          </div>
-          <div className="wlHead">
-            <span>{replayActive ? "Replay: past session prices" : practiceMode ? "Practice market: simulated prices" : `Prices from your ${activeBroker()?.name ?? "broker"} connection`}</span>
-            <Activity size={12} className={quotes[selected]?.live ? "liveDot" : "liveDotOff"} />
           </div>
           <div className="wlList">
             {filteredInstruments.length > 0 ? (
@@ -7084,7 +7085,12 @@ const CSS = `
 .brand { display: flex; align-items: center; gap: 8px; font-family: 'Instrument Sans', sans-serif; font-weight: 700; letter-spacing: -0.2px; font-size: 16px; }
 .brandIcon { color: var(--amber); }
 .brandSub { font-family: 'Inter'; font-weight: 400; font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-left: 4px; }
-.stats { display: flex; gap: 28px; flex-wrap: wrap; }
+.stats { display: flex; gap: 28px; flex-wrap: wrap; align-items: center; }
+.feedBadge { display: inline-flex; align-items: center; gap: 7px; align-self: center; padding: 7px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--text); border: 1px solid var(--border); background: var(--surface-2, var(--surface)); white-space: nowrap; }
+.feedBadge b { font-weight: 700; }
+.feedLive { border-color: color-mix(in srgb, var(--bull) 55%, var(--border)); background: color-mix(in srgb, var(--bull) 12%, var(--surface)); }
+.feedSim { border-color: color-mix(in srgb, var(--amber, #f5b942) 55%, var(--border)); background: color-mix(in srgb, var(--amber, #f5b942) 12%, var(--surface)); }
+.feedReplay { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
 .stat { display: flex; flex-direction: column; gap: 2px; padding: 2px 8px; border-radius: 6px; transition: background 0.3s; }
 .statLabel { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.8px; }
 .statValue { font-size: 15px; font-weight: 500; }
