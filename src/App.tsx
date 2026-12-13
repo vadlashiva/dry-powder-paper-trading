@@ -6973,7 +6973,21 @@ function MainApp() {
     );
   }
   if (phoneStatus === "checking") return <SplashScreen label="Loading…" themeIdx={themeIdx} />;
-  const needsPhone = phoneStatus === "needed";
+  // The mobile number is asked right after sign-in (Google too), before the app opens, so every new
+  // account starts with the full free week and nothing locked. One free week per number.
+  if (phoneStatus === "needed") {
+    return (
+      <PhoneGate
+        userId={session.user.id}
+        userEmail={session.user.email}
+        themeIdx={themeIdx}
+        cycleTheme={cycleTheme}
+        onDone={() => setPhoneStatus("ok")}
+        onCancel={() => setPhoneStatus("checking")}
+      />
+    );
+  }
+  const needsPhone = false;
   if (portfolioLoading || !portfolioData || !subscription || referral === null) return <SplashScreen label="Loading your portfolio…" themeIdx={themeIdx} />;
 
   const username = session.user.user_metadata?.username || session.user.email.split("@")[0];
