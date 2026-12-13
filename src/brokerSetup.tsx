@@ -29,6 +29,7 @@ const TEXT = {
     gotKey: "I've copied my API Key",
     noKeyT: "No key yet?", noKey: "Your API Key appears on the API site only after you create the app (Steps 1 and 2). Open the site, create the app, then come back. This page remembers your step.",
     restart: "Start again from Step 1", explore: "Explore the preview meanwhile",
+    didYouMean: "Your paste had more than one code in it. Tap the one that is your key:", stuckT: "Still stuck?", stuckP: "Send us a screenshot of the broker's API page with the key covered, and we'll tell you exactly what to copy. Your step is saved, so you can practise now and finish later.", stuckMail: "Email us for help",
     qTitle: "Do you have an Angel One account?",
     qSub: "PaperRally uses your own free Angel One connection for live market prices. Your money and holdings are never touched.",
     yes: "Yes, I have Angel One", no: "No, not yet", other: "I use another broker (FYERS, Upstox, Kotak Neo, ICICI Direct, Shoonya)",
@@ -99,6 +100,7 @@ const TEXT = {
     gotKey: "मैंने अपनी API Key कॉपी कर ली",
     noKeyT: "अभी key नहीं है?", noKey: "आपकी API Key ऐप बनाने के बाद ही API साइट पर दिखती है (चरण 1 और 2)। साइट खोलें, ऐप बनाएँ, फिर यहाँ लौटें। यह पेज आपका चरण याद रखता है।",
     restart: "चरण 1 से फिर शुरू करें", explore: "तब तक प्रीव्यू देखें",
+    didYouMean: "आपके पेस्ट में एक से ज़्यादा कोड हैं। जो आपकी key है उस पर टैप करें:", stuckT: "अब भी अटके हैं?", stuckP: "ब्रोकर के API पेज का स्क्रीनशॉट भेजें (key ढककर), हम बताएँगे कि ठीक क्या कॉपी करना है। आपका चरण सेव है, अभी अभ्यास करें और बाद में पूरा करें।", stuckMail: "मदद के लिए ईमेल करें",
     qTitle: "क्या आपका Angel One खाता है?",
     qSub: "PaperRally लाइव मार्केट कीमतों के लिए आपके अपने मुफ़्त Angel One कनेक्शन का उपयोग करता है। आपके पैसे और होल्डिंग्स को कभी छुआ नहीं जाता।",
     yes: "हाँ, मेरा Angel One खाता है", no: "नहीं, अभी नहीं", other: "मैं दूसरा ब्रोकर उपयोग करता/करती हूँ (FYERS, Upstox, Kotak Neo, ICICI Direct, Shoonya)",
@@ -169,6 +171,7 @@ const TEXT = {
     gotKey: "ನನ್ನ API Key ನಕಲಿಸಿದ್ದೇನೆ",
     noKeyT: "ಇನ್ನೂ key ಇಲ್ಲವೇ?", noKey: "ಆ್ಯಪ್ ರಚಿಸಿದ ನಂತರವೇ API Key ಸೈಟ್‌ನಲ್ಲಿ ಕಾಣುತ್ತದೆ (ಹಂತ 1 ಮತ್ತು 2). ಸೈಟ್ ತೆರೆಯಿರಿ, ಆ್ಯಪ್ ರಚಿಸಿ, ನಂತರ ಇಲ್ಲಿಗೆ ಬನ್ನಿ. ಈ ಪುಟ ನಿಮ್ಮ ಹಂತವನ್ನು ನೆನಪಿಡುತ್ತದೆ.",
     restart: "ಹಂತ 1 ರಿಂದ ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ", explore: "ಅಲ್ಲಿಯವರೆಗೆ ಪ್ರಿವ್ಯೂ ನೋಡಿ",
+    didYouMean: "ನೀವು ಅಂಟಿಸಿದ್ದರಲ್ಲಿ ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಕೋಡ್‌ಗಳಿವೆ. ನಿಮ್ಮ key ಯಾವುದೋ ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ:", stuckT: "ಇನ್ನೂ ಸಮಸ್ಯೆಯೇ?", stuckP: "ಬ್ರೋಕರ್ API ಪುಟದ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಕಳುಹಿಸಿ (key ಮುಚ್ಚಿ), ಏನನ್ನು ನಕಲಿಸಬೇಕು ಎಂದು ತಿಳಿಸುತ್ತೇವೆ. ನಿಮ್ಮ ಹಂತ ಉಳಿಸಲಾಗಿದೆ, ಈಗ ಅಭ್ಯಾಸ ಮಾಡಿ ನಂತರ ಮುಗಿಸಿ.", stuckMail: "ಸಹಾಯಕ್ಕಾಗಿ ಇಮೇಲ್ ಮಾಡಿ",
     qTitle: "ನಿಮ್ಮ ಬಳಿ Angel One ಖಾತೆ ಇದೆಯೇ?",
     qSub: "ಲೈವ್ ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳಿಗಾಗಿ PaperRally ನಿಮ್ಮದೇ ಉಚಿತ Angel One ಸಂಪರ್ಕವನ್ನು ಬಳಸುತ್ತದೆ. ನಿಮ್ಮ ಹಣ ಮತ್ತು ಹೋಲ್ಡಿಂಗ್ಸ್ ಅನ್ನು ಎಂದಿಗೂ ಮುಟ್ಟುವುದಿಲ್ಲ.",
     yes: "ಹೌದು, ನನ್ನ ಬಳಿ Angel One ಇದೆ", no: "ಇಲ್ಲ, ಇನ್ನೂ ಇಲ್ಲ", other: "ನಾನು ಬೇರೆ ಬ್ರೋಕರ್ ಬಳಸುತ್ತೇನೆ (FYERS, Upstox, Kotak Neo, ICICI Direct, Shoonya)",
@@ -347,6 +350,17 @@ export function splitFyersPair(raw: string): { appId: string; secret: string } |
   const m = parts.length === 1 && parts[0].match(/^([A-Za-z0-9]{6,}-(?:100|200))([A-Za-z0-9]{6,})$/);
   return m ? { appId: m[1], secret: m[2] } : null;
 }
+// When a paste holds several key-like codes (say the API Key and the Secret Key, or a whole table row),
+// cleanKey can't tell which is the key. Offer each one as a button instead of an error.
+export function keyCandidates(brokerId: string, raw: string): string[] {
+  const words = (raw || "").replace(/[\u200B-\u200D\u2060\uFEFF\u00A0]/g, " ").split(/[^A-Za-z0-9_-]+/)
+    .filter((w) => w.length >= 6 && w.length <= 40 && /\d/.test(w) && /[A-Za-z]/.test(w));
+  const seen = new Set<string>();
+  const out = words.filter((w) => !seen.has(w) && seen.add(w) && !(brokerId === "angel" && UUID_RE.test(w)));
+  // Angel One API keys are short (about 8 characters): show those first.
+  if (brokerId === "angel") out.sort((a, b) => Math.abs(a.length - 8) - Math.abs(b.length - 8));
+  return out.slice(0, 4);
+}
 const RAW_KEY_BROKERS = new Set(["kotak", "icici", "shoonya"]);
 // Raw keys are only stripped of hidden characters and outer spaces.
 export const trimKey = (raw: string): string => (raw || "").replace(/[\u200B-\u200D\u2060\uFEFF\u00A0]/g, " ").trim();
@@ -367,7 +381,7 @@ export function keyProblem(brokerId: string, key: string): string {
   return "";
 }
 
-export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnect, onReconnect, onForget, onPreview, brand, onPractice = undefined }) {
+export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnect, onReconnect, onForget, onPreview, brand, onPractice = undefined, supportHref = "" }) {
   const { lang, t, langs } = useSetupLang();
   const stepKey = `pr_setup_step_${broker?.id || ""}`;
   const [step, setStepRaw] = useState(() => { try { return Math.min(3, Math.max(1, +localStorage.getItem(stepKey) || 1)); } catch { return 1; } });
@@ -390,6 +404,8 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
   const raw = !!broker?.rawKeys;
   const clean = (v) => (raw ? trimKey(v) : cleanKey(v));
   const [bad, setBad] = useState("");
+  const [lastRaw, setLastRaw] = useState(""); // what was last pasted, before cleaning
+  const [fails, setFails] = useState(0); // rejected attempts on the key step
   const [cleaned, setCleaned] = useState(false);
   const [showKey, setShowKey] = useState(true);
   const [ip, setIp] = useState("");
@@ -416,6 +432,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
       const raw = await navigator.clipboard.readText();
       if (takeFyersPair(raw)) return;
       const v = clean(raw);
+      setLastRaw(raw);
       if (v) { setKey(v); setBad(""); setCleaned(v !== raw); track("setup_paste_button", { broker: broker.id }); }
     } catch { /* permission refused: the person can still long-press and paste */ }
   };
@@ -451,7 +468,8 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
     if (problem) {
       // For "chars", record which characters got in the way (as code points, never the key itself) so the cleaner can learn them.
       const badChars = problem === "chars" ? [...new Set([...k].filter((c) => !/[A-Za-z0-9_-]/.test(c)))].slice(0, 6).map((c) => c.codePointAt(0).toString(16)) : undefined;
-      track("setup_key_invalid", { broker: broker.id, reason: problem, len: k.length, cleaned: k !== key, badChars });
+      track("setup_key_invalid", { broker: broker.id, reason: problem, len: k.length, cleaned: k !== key, badChars, attempt: fails + 1 });
+      setFails((f) => f + 1);
       return setBad(problem);
     }
     track("setup_key_entered", { broker: broker.id, cleaned: k !== key });
@@ -574,7 +592,7 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
         <div className="setupKeyRow" style={{ display: "flex", gap: 8 }}>
           <input id="brokerKey" style={{ flex: 1 }} type={showKey ? "text" : "password"} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={key}
             onChange={(e) => { setKey(e.target.value); setBad(""); setCleaned(false); }}
-            onPaste={(e) => { if (takeFyersPair(e.clipboardData.getData("text"))) { e.preventDefault(); return; } const v = clean(e.clipboardData.getData("text")); if (v) { e.preventDefault(); setKey(v); setBad(""); setCleaned(v !== e.clipboardData.getData("text")); } }} />
+            onPaste={(e) => { setLastRaw(e.clipboardData.getData("text")); if (takeFyersPair(e.clipboardData.getData("text"))) { e.preventDefault(); return; } const v = clean(e.clipboardData.getData("text")); if (v) { e.preventDefault(); setKey(v); setBad(""); setCleaned(v !== e.clipboardData.getData("text")); } }} />
           {canPaste && <button type="button" className="btn btnGhost" onClick={pasteKey}>{t.paste}</button>}
           <button type="button" className="btn btnGhost" onClick={() => setShowKey(!showKey)}>{showKey ? t.hide : t.show}</button>
         </div>
@@ -593,6 +611,29 @@ export function BrokerSetup({ brokers, broker, hasKey, error, onChoose, onConnec
         {cleaned && !bad && <div className="dim angelNote">{t.cleaned}</div>}
         {broker.id === "angel" && (bad === "secret" || bad === "short" || bad === "chars") && <AngelKeyGuide lang={lang} />}
         {(bad || error) && <div className="authError" role="alert">{bad ? badMsg : error}</div>}
+        {(() => {
+          if (raw || !["chars", "short", "secret", "suffix", "step2"].includes(bad)) return null;
+          const picks = keyCandidates(broker.id, lastRaw || key).filter((c) => c !== key && !keyProblem(broker.id, c));
+          if (!picks.length) return null;
+          return (
+            <div className="keyPicks">
+              <div className="dim">{t.didYouMean}</div>
+              <div className="keyPicksRow">{picks.map((c) => (
+                <button key={c} type="button" className="btn btnGhost mono" onClick={() => { setKey(c); setBad(""); setCleaned(true); track("setup_key_pick", { broker: broker.id }); }}>{c}</button>
+              ))}</div>
+            </div>
+          );
+        })()}
+        {fails >= 2 && bad && (
+          <div className="setupStuck">
+            <b>{t.stuckT}</b>
+            <p className="dim">{t.stuckP}</p>
+            <div className="keyPicksRow">
+              {supportHref && <a className="btn btnGhost" href={supportHref} onClick={() => track("setup_stuck_email", { broker: broker.id, reason: bad })}>{t.stuckMail}</a>}
+              {onPractice && <button type="button" className="btn btnGhost" onClick={() => { track("setup_stuck_practice", { broker: broker.id }); onPractice("setup_stuck"); }}>{t.practice}</button>}
+            </div>
+          </div>
+        )}
         <button type="submit" className="btn btnBull authSubmit" disabled={!key.trim() || busy}>{busy ? t.connecting : t.connect(name)}</button>
         {!key.trim() && (
           <div className="setupNoKey">
