@@ -1162,6 +1162,23 @@ async function fetchYahooDay(symbol, dateISO) {
 const REPLAY_CANDLE_MS = 5 * 60 * 1000;
 // Practice-market (no broker) users on Free can replay this many simulated past days before Replay asks for Pro.
 const SIM_FREE_REPLAYS = 2;
+// What each Pro feature is called on the upgrade screen and the trial "this is Pro" card.
+const PRO_FEATURE_NAMES = {
+  replay: "Unlimited Replay",
+  indicator: "RSI, MACD and the other Pro indicators",
+  timeframe: "Every chart timeframe",
+  order_type: "Limit and stop orders",
+  stop_loss: "Automatic stop-loss orders",
+  option_stop_loss: "Stop-losses and targets on options",
+  target: "Targets on your trades",
+  options_chain: "The options chain with Greeks",
+  option_ticket: "Option trading tools",
+  alerts: "Price alerts",
+  news: "The News tab",
+  strategies: "Strategies, the Rule tester and the YouTube strategy check",
+  add_stock: "Adding any NSE/BSE stock",
+  csv_export: "Trade history export",
+};
 const REPLAY_CHANNEL = "paperrally-replay";
 
 // Today's date in India (YYYY-MM-DD).
@@ -3186,7 +3203,8 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   }, [search, allInstruments]);
 
   const addCustomInstrument = async (result) => {
-    if (!isPro) { setUpgradeModalOpen(true); return; }
+    if (!isPro) { openUpgrade("add_stock"); return; }
+    noteProUse("add_stock");
     if (replayActiveRef.current) { showToast("Exit replay to add new symbols", "bear"); return; }
     showToast(`Adding ${displayTicker(result.symbol)}…`, "bull");
     let price, prevClose, history, live;
@@ -3227,7 +3245,8 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     return computeSMC(h.map((d) => ({ time: Math.floor(d.time / 1000) + IST_OFFSET_SEC, open: d.open ?? d.price, high: hi(d), low: lo(d), close: cl(d) }))).summary;
   }, [chartHistory, q.history]);
   const toggleIndicator = (def) => {
-    if (def.pro && !isPro) { setUpgradeModalOpen(true); return; }
+    if (def.pro && !isPro) { openUpgrade("indicator"); return; }
+    if (def.pro && !indicators[def.key]) noteProUse("indicator");
     setIndicators((prev) => ({ ...prev, [def.key]: !prev[def.key] }));
   };
   const indicatorReading = (key) => {
@@ -3392,7 +3411,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     setReplayClock(dayStart);
     setReplayRunning(true);
     setReplayActive(true);
-    if (sim && !restarting) { const n = simReplaysUsed() + 1; try { localStorage.setItem(simReplayKey, String(n)); } catch { /* storage unavailable */ } setSimReplayCount(n); track("sim_replay_start", { n, pro: !!isPro }); }
+    if (sim && !restarting) { const n = simReplaysUsed() + 1; try { localStorage.setItem(simReplayKey, String(n)); } catch { /* storage unavailable */ } setSimReplayCount(n); track("sim_replay_start", { n, pro: !!isPro }); if (n > SIM_FREE_REPLAYS) noteProUse("replay"); }
     if (opts.focus && bySym[opts.focus]) setSelected(opts.focus);
     else if (!selected || !bySym[selected]) setSelected(bySym["^NSEI"] ? "^NSEI" : Object.keys(bySym)[0]);
     setTab("trade");
@@ -3402,7 +3421,33 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   };
 
   // Every "Upgrade" moment goes through here, so we know which feature made someone want Pro.
-  const openUpgrade = (reason = "button") => { setUpgradeReason(reason); track("upgrade_open", { reason, inTrial: !!inTrial }); setUpgradeModalOpen(true); };
+  const openUpgrade = (reason = "button") => { setProTaste(null); setUpgradeReason(reason); track("upgrade_open", { reason, inTrial: !!inTrial }); setUpgradeModalOpen(true); };
+
+  // Trial users already have Pro, so they never hit a lock and never learn what Pro is.
+  // The first time they use a Pro feature, a small card says so and offers to keep it.
+  // Once per feature, at most one card a day.
+  const [proTaste, setProTaste] = useState(null);
+  const proTasteKey = `pr_pro_taste_${userId}`;
+  const noteProUse = (feature) => {
+    if (!inTrial || isPaidPro || !PRO_FEATURE_NAMES[feature]) return;
+    try {
+      const st = JSON.parse(localStorage.getItem(proTasteKey) || "{}");
+      if (st[feature] || (st._last && Date.now() - st._last < 20 * 3600 * 1000)) return;
+      st[feature] = 1; st._last = Date.now();
+      localStorage.setItem(proTasteKey, JSON.stringify(st));
+    } catch { return; }
+    setProTaste(feature);
+    track("pro_taste_shown", { feature });
+  };
+  useEffect(() => {
+    if (!proTaste) return;
+    const t = setTimeout(() => setProTaste(null), 10000);
+    return () => clearTimeout(t);
+  }, [proTaste]);
+  useEffect(() => {
+    const f = { chain: "options_chain", alerts: "alerts", news: "news", strategies: "strategies" }[tab];
+    if (f && isPro) noteProUse(f);
+  }, [tab]);
 
   const startReplayRef = useRef(startReplay);
   startReplayRef.current = startReplay;
@@ -3693,7 +3738,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
       if (!localStorage.getItem(key)) {
         localStorage.setItem(key, "1");
         showToast("Your 7-day free trial has ended — upgrade to keep Pro features", "bear");
-        setUpgradeModalOpen(true);
+        openUpgrade("trial_ended");
       }
     } catch { /* localStorage unavailable */ }
   }, [isPaidPro, inTrial, userId]);
@@ -3813,7 +3858,8 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   };
 
   const startStopLossFromPosition = (p) => {
-    if (!isPro) { setUpgradeModalOpen(true); return; }
+    if (!isPro) { openUpgrade("stop_loss"); return; }
+    noteProUse("stop_loss");
     setSelected(p.symbol);
     setOrderType("stop");
     setOrderQty(p.qty);
@@ -3858,7 +3904,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   };
 
   const exportTradesCSV = () => {
-    if (!isPro) return setUpgradeModalOpen(true);
+    if (!isPro) return openUpgrade("csv_export");
     if (trades.length === 0) return showToast("No trades to export", "bear");
     const escapeCell = (v) => `"${String(v).replace(/"/g, '""')}"`;
     const header = "Time,Trade,Cash Impact,Realized P&L\n";
@@ -4023,7 +4069,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
 
   // ---- option stop-losses ----
   const openStopLossEditor = (pos) => {
-    if (!isPro) { setUpgradeModalOpen(true); return; }
+    if (!isPro) { openUpgrade("option_stop_loss"); return; }
     const now = optionPremiumNow(pos, quotes, allInstruments) ?? pos.avgPremium;
     // default suggestion: 30% against the entry premium
     const suggested = pos.stopLoss ?? (isShort(pos) ? pos.avgPremium * 1.3 : pos.avgPremium * 0.7);
@@ -4455,7 +4501,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
           </button>
           {/* Upgrade is available from day 1. During the free week, paying adds 30 days after the free week ends. */}
           {!isPaidPro && (
-            <button className="upgradeBtn" onClick={() => { track("upgrade_open", { inTrial: !!inTrial }); setUpgradeModalOpen(true); }}><Sparkles size={13} /> {inTrial ? "Go Pro" : "Upgrade to Pro"}</button>
+            <button className="upgradeBtn" onClick={() => openUpgrade("topbar")}><Sparkles size={13} /> {inTrial ? "Go Pro" : "Upgrade to Pro"}</button>
           )}
           <span className="topbarSep" aria-hidden="true" />
           {!install.standalone && (install.canInstall || install.platform !== "desktop") && <button className="resetBtn installBtn hlBtn" onClick={doInstall} title="Install PaperRally as an app"><Smartphone size={14} /> Install app</button>}
@@ -4735,7 +4781,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                     {Object.keys(TIMEFRAMES).map((tf) => {
                       const locked = tf !== "1D" && !isPro;
                       return (
-                        <button key={tf} className={`tfTab ${timeframe === tf ? "tfTabActive" : ""}`} onClick={() => (locked ? setUpgradeModalOpen(true) : setTimeframe(tf))}>
+                        <button key={tf} className={`tfTab ${timeframe === tf ? "tfTabActive" : ""}`} onClick={() => { if (locked) return openUpgrade("timeframe"); if (tf !== "1D") noteProUse("timeframe"); setTimeframe(tf); }}>
                           {locked && <Lock size={9} />} {tf}
                         </button>
                       );
@@ -4853,7 +4899,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                       <button
                         key={key}
                         className={`orderTypeTab ${orderType === key ? "orderTypeTabActive" : ""}`}
-                        onClick={() => (proOnly && !isPro ? setUpgradeModalOpen(true) : setOrderType(key))}
+                        onClick={() => { if (proOnly && !isPro) return openUpgrade("order_type"); if (proOnly) noteProUse("order_type"); setOrderType(key); }}
                       >
                         {proOnly && !isPro && <Lock size={10} />} {label}
                       </button>
@@ -4935,7 +4981,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                         </>
                       )}
                       <label className="slPlanToggle">
-                        <input type="checkbox" checked={targetOn && isPro} onChange={(e) => (isPro ? setTargetOn(e.target.checked) : setUpgradeModalOpen(true))} />
+                        <input type="checkbox" checked={targetOn && isPro} onChange={(e) => { if (!isPro) return openUpgrade("target"); if (e.target.checked) noteProUse("target"); setTargetOn(e.target.checked); }} />
                         <span>{!isPro && <Lock size={10} />} Add a target when buying</span>
                       </label>
                       {targetOn && isPro && (
@@ -5045,7 +5091,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
 
           {tab === "chain" && selected && (
             !isPro ? (
-              <ProLockPanel title="Options Chain is a Pro feature" description="Black-Scholes pricing and Greeks across every strike and expiry." onUpgrade={() => setUpgradeModalOpen(true)} />
+              <ProLockPanel title="Options Chain is a Pro feature" description="Black-Scholes pricing and Greeks across every strike and expiry." onUpgrade={() => openUpgrade("options_chain")} />
             ) : (
             <div className="chainWrap">
               <div className="expiryTabs">
@@ -5310,7 +5356,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
 
           {tab === "alerts" && selected && (
             !isPro ? (
-              <ProLockPanel title="Price alerts are a Pro feature" description="Get notified the moment a stock crosses the price you're watching for." onUpgrade={() => setUpgradeModalOpen(true)} />
+              <ProLockPanel title="Price alerts are a Pro feature" description="Get notified the moment a stock crosses the price you're watching for." onUpgrade={() => openUpgrade("alerts")} />
             ) : (
             <div className="alertsWrap">
               <div className="alertForm">
@@ -5360,7 +5406,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
 
           {tab === "news" && selected && (
             !isPro ? (
-              <ProLockPanel title="News is a Pro feature" description="Recent headlines for whatever stock you're currently viewing." onUpgrade={() => setUpgradeModalOpen(true)} />
+              <ProLockPanel title="News is a Pro feature" description="Recent headlines for whatever stock you're currently viewing." onUpgrade={() => openUpgrade("news")} />
             ) : (
             <div className="newsWrap">
               {newsLoading ? (
@@ -5509,7 +5555,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
           {tab === "strategies" && (
             isPro
               ? <StrategyPanel key={stratView} api={strategyApi} initialView={stratView} />
-              : <ProLockPanel title="Strategies is a Pro feature" description="Check if a YouTube trading strategy really works, test your own rules on past days, build multi-leg option strategies, see payoff charts and backtest them on past index prices." onUpgrade={() => setUpgradeModalOpen(true)} />
+              : <ProLockPanel title="Strategies is a Pro feature" description="Check if a YouTube trading strategy really works, test your own rules on past days, build multi-leg option strategies, see payoff charts and backtest them on past index prices." onUpgrade={() => openUpgrade("strategies")} />
           )}
 
           {tab === "replay" && (
@@ -5559,7 +5605,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
           onProduct={setProduct}
           marketOpen={marketStatus.isOpen}
           isPro={isPro}
-          onUpgrade={() => setUpgradeModalOpen(true)}
+          onUpgrade={() => openUpgrade("option_ticket")}
           heldQty={optionPositions.find((p) => p.symbol === ticket.symbol && p.type === ticket.type && p.strike === ticket.strike && p.expiry === ticket.expiry && p.lotBased && !isShort(p))?.qty ?? 0}
           shortQty={optionPositions.find((p) => p.symbol === ticket.symbol && p.type === ticket.type && p.strike === ticket.strike && p.expiry === ticket.expiry && p.lotBased && isShort(p))?.qty ?? 0}
         />
@@ -5621,12 +5667,17 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
         <div className="modalOverlay" onClick={() => !checkoutBusy && setUpgradeModalOpen(false)}>
           <div className="modal upgradeModal" role="dialog" aria-modal="true" aria-label="Upgrade to Pro" onClick={(e) => e.stopPropagation()}>
             <h3><Sparkles size={17} className="proBadgeIcon" /> Upgrade to Pro</h3>
+            {upgradeReason === "replay" && !inTrial && <p className="upgradeReason">You've used your {SIM_FREE_REPLAYS} free replays. Pro gives you unlimited Replay.</p>}
+            {upgradeReason === "trial_ended" && <p className="upgradeReason">Your free week has ended. Pro brings back everything you used in it.</p>}
+            {upgradeReason !== "replay" && PRO_FEATURE_NAMES[upgradeReason] && <p className="upgradeReason"><b>{PRO_FEATURE_NAMES[upgradeReason]}</b> {/s$|tools$|Greeks$/.test(PRO_FEATURE_NAMES[upgradeReason]) ? "are" : "is"} part of Pro.</p>}
             {inTrial && (
               <p className="upgradeTrialNote">You still have <b>{trialDaysLeft} free day{trialDaysLeft === 1 ? "" : "s"}</b>. Pay now and you won't lose them: your 30 days of Pro start after your free week ends.</p>
             )}
             <p>Everything in Free, plus:</p>
             <ul className="upgradeList">
-              <li>Limit &amp; stop-loss orders</li>
+              <li>Unlimited Replay of past days</li>
+              <li>Strategies: Rule tester and YouTube strategy check</li>
+              <li>Limit &amp; stop-loss orders, targets and trailing stops</li>
               <li>RSI, MACD, and every chart timeframe</li>
               <li>Options chain with Greeks</li>
               <li>Search &amp; add any NSE/BSE stock</li>
@@ -5665,7 +5716,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
               </dl>
               <p className="dim accountNote">Need to change your mobile number or email? Use Feedback and we'll update it for you.</p>
               <div className="modalBtns">
-                {!isPaidPro && <button className="btn btnMarigold" onClick={() => { setAccountOpen(false); setUpgradeModalOpen(true); }}><Sparkles size={14} /> Upgrade to Pro</button>}
+                {!isPaidPro && <button className="btn btnMarigold" onClick={() => { setAccountOpen(false); openUpgrade("account"); }}><Sparkles size={14} /> Upgrade to Pro</button>}
                 <button className="btn btnGhost" onClick={() => setAccountOpen(false)}>Close</button>
               </div>
             </div>
@@ -5783,7 +5834,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
             </div>
             <div className="sheetActions">
               {!isPaidPro && !inTrial && (
-                <button className="btn btnMarigold" onClick={() => { setMoreOpen(false); setUpgradeModalOpen(true); }}><Sparkles size={14} /> Upgrade to Pro</button>
+                <button className="btn btnMarigold" onClick={() => { setMoreOpen(false); openUpgrade("more_menu"); }}><Sparkles size={14} /> Upgrade to Pro</button>
               )}
               {practiceMode
                 ? <button className="btn btnGhost" onClick={() => { setMoreOpen(false); startPracticeMarket(); }} disabled={liveMarketStatus.isOpen}><Play size={14} /> {liveMarketStatus.isOpen ? "Market open" : "Start market"}</button>
@@ -5852,6 +5903,14 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
         </div>
       )}
 
+      {proTaste && !upgradeModalOpen && (
+        <div className={`proTaste ${isMobile ? "proTasteMobile" : ""}`} role="status">
+          <Sparkles size={15} className="proBadgeIcon" />
+          <div className="proTasteText"><b>{PRO_FEATURE_NAMES[proTaste]}</b> {/s$|tools$|Greeks$/.test(PRO_FEATURE_NAMES[proTaste]) ? "are" : "is"} a Pro feature, free during your trial ({trialDaysLeft} day{trialDaysLeft === 1 ? "" : "s"} left).</div>
+          <button className="btn btnMarigold proTasteBtn" onClick={() => { track("pro_taste_click", { feature: proTaste }); openUpgrade(proTaste); }}>Keep it · ₹99</button>
+          <button className="proTasteClose" onClick={() => setProTaste(null)} aria-label="Close">×</button>
+        </div>
+      )}
       {toast && <div className={`toast toast-${toast.kind} ${isMobile ? "toastMobile" : ""}`} role="status" aria-live="polite">{toast.msg}</div>}
     </div>
   );
@@ -7364,6 +7423,12 @@ const CSS = `
 .greeksGrid .dim { font-size: 10px; text-transform: uppercase; }
 .greeksGrid .dim[title] { cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
 
+.proTaste { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 59; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 14px; border-radius: 12px; max-width: min(560px, 92vw); font-size: 12.5px; line-height: 1.45; background: var(--surface); border: 1px solid rgba(245, 180, 60, 0.45); box-shadow: 0 10px 28px rgba(0,0,0,0.45); }
+.proTasteMobile { bottom: 84px; }
+.proTasteText { flex: 1; }
+.proTasteBtn { white-space: nowrap; padding: 6px 10px; font-size: 12px; }
+.proTasteClose { background: none; border: 0; color: inherit; opacity: 0.6; font-size: 18px; cursor: pointer; padding: 0 2px; }
+.upgradeReason { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: rgba(245, 180, 60, 0.12); font-size: 13px; }
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 500; z-index: 60; box-shadow: 0 8px 24px rgba(0,0,0,0.4); max-width: 90vw; text-align: center; }
 .toast-bull { background: var(--bull); color: #052E16; }
 .toast-bear { background: var(--bear); color: #2B0710; }
