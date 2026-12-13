@@ -3519,6 +3519,13 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     }
   }, [trades.length]);
 
+  // Someone who created their broker app (reached the key step) but went to practise instead:
+  // remind them they're one paste away from live prices.
+  const [setupResume, setSetupResume] = useState(() => {
+    if (!practiceMode) return null;
+    try { const b = Object.values(BROKERS).find((x) => !x.simulated && localStorage.getItem(`pr_setup_step_${x.id}`) === "3"); return b ? b.name : null; } catch { return null; }
+  });
+
   // ---- Coming back on day 2 (see returnHooks.tsx) ----
   const [comeBackOpen, setComeBackOpen] = useState(false);
   const visitKey = `pr_last_visit_${userId}`;
@@ -4618,6 +4625,13 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
       )}
       {comeBackOpen && (
         <ComeBackCard supabase={supabase} userId={userId} lang={loadLang()} onClose={() => setComeBackOpen(false)} />
+      )}
+      {practiceMode && setupResume && (
+        <div className="closedBar setupResumeBar">
+          <span className="closedBarText">Your {setupResume} setup is one step from done: just paste your key. Your step is saved.</span>
+          <a className="btn btnBull closedBarBtn" href="/?connect=1" onClick={() => track("setup_resume_click", { broker: setupResume })}>Finish connecting</a>
+          <button className="firstTradeClose" style={{ position: "static" }} onClick={() => setSetupResume(null)} aria-label="Dismiss"><X size={14} /></button>
+        </div>
       )}
       {practiceMode && liveMarketStatus.isOpen && (
         <div className="closedBar simSpeedBar">
@@ -6721,6 +6735,7 @@ function BrokerGate({ children }) {
         onPreview={hasKey ? undefined : () => { track("preview_view", { from: "setup" }); setPhase("preview"); }}
         brand={brand}
         onPractice={hasKey ? undefined : startPractice}
+        supportHref={broker ? mailtoSupport(`Help connecting ${broker.name} to PaperRally`, `Hi PaperRally team,\n\nI'm stuck on the key step for ${broker.name}. I've attached a screenshot of the broker's API page with my key covered.\n\nThanks!`) : ""}
       />
     );
   }
@@ -8329,6 +8344,10 @@ ${VIDEO_CSS}
 .prodTag { display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--text-dim); vertical-align: middle; }
 .prodMis { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 50%, var(--border)); }
 .setupNav .btn:disabled, .authSubmit:disabled { opacity: .45; cursor: not-allowed; }
+.keyPicks, .setupStuck { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--border); display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.setupStuck p { margin: 0; }
+.keyPicksRow { display: flex; flex-wrap: wrap; gap: 6px; }
+.keyPicksRow .btn { text-decoration: none; }
 .setupNoKey { margin-top: 12px; padding: 12px; border: 1px dashed var(--border); border-radius: 10px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .setupNoKey p { margin: 0; font-size: 12.5px; }
 .setupNav .btn { padding: 9px 16px; }
