@@ -6886,8 +6886,8 @@ const CSS = `
 .wlHead { display: flex; align-items: center; justify-content: space-between; padding: 0 14px 8px; font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.6px; }
 .liveDot { color: var(--bull); }
 .liveDotOff { color: var(--text-dim); }
-/* the list grows to full length so the page itself scrolls (no inner scroll box) */
-.wlList { flex: 1; }
+/* the list scrolls inside its own window; search and exchange tabs stay in view */
+.wlList { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .wlEmpty { padding: 26px 16px; font-size: 12.5px; text-align: center; line-height: 1.5; }
 .wlRemoteLabel { padding: 10px 14px 6px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px; }
 .wlRowAdd { border-left: 3px solid var(--accent); }
@@ -8384,5 +8384,16 @@ ${VIDEO_CSS}
   .tfTabs, .indToggles, .drawToolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .drawToolbar::-webkit-scrollbar { display: none; }
   .drawToolBtn { flex-shrink: 0; }
+}
+/* Watchlist as its own scroll window: the panel sticks to the top of the screen and is never taller
+   than it, so the stock list scrolls inside it instead of stretching the page. */
+.watchlist { position: sticky; top: 0; align-self: flex-start; height: 100vh; height: 100dvh; }
+.wlList { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+@media (max-width: 900px) {
+  .watchlist { position: static; height: 60vh; height: 60dvh; align-self: stretch; }
+}
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+  /* phones: the list fills the space above the bottom menu */
+  .watchlist { position: sticky; top: 0; min-height: 0; height: calc(100vh - 62px); height: calc(100dvh - 62px - env(safe-area-inset-bottom)); }
 }
 `;
