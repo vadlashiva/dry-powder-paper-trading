@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { fakeIndianMobile } from "./phoneCheck";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { lotSizeFrom, positionMultiplier, isShortPos, shortMarginPerLot, fetchPortfolioVersionWith, savePortfolioVersionedWith, MIS, CF, productOf, isIntraday, stockCashNeeded, stockPositionValue, stockSaleCash, squareOffDue, intradayClosed, MIS_STOCK_MARGIN } from "./positionMath";
@@ -1063,7 +1064,8 @@ function normalizePhoneInput(phone) {
 
 function phoneInputError(p) {
   if (p.startsWith("+91")) {
-    if (!/^\+91[6-9]\d{9}$/.test(p)) return "Enter your 10-digit mobile number (e.g. 9876543210).";
+    if (!/^\+91[6-9]\d{9}$/.test(p)) return "Enter your 10-digit mobile number.";
+    if (fakeIndianMobile(p.slice(3))) return "That doesn't look like a real mobile number. Please enter your own number.";
     return null;
   }
   if (!/^\+\d{8,15}$/.test(p)) return "Enter a valid mobile number.";
@@ -2337,7 +2339,7 @@ function AuthGate({ themeIdx, cycleTheme, initialMode, onBack }) {
           {mode === "register" && (
             <div className="authField">
               <Phone size={14} className="authIcon" />
-              <input placeholder="Mobile number (e.g. 9876543210)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" />
+              <input placeholder="Your 10-digit mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" />
             </div>
           )}
           {mode === "register" && (
@@ -2461,7 +2463,7 @@ function PhoneGate({ userId, userEmail, themeIdx, cycleTheme, onDone, onCancel, 
             <form onSubmit={submit}>
               <div className="authField">
                 <Phone size={14} className="authIcon" />
-                <input placeholder="Mobile number (e.g. 9876543210)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" autoFocus />
+                <input placeholder="Your 10-digit mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" autoFocus />
               </div>
               {error && <div className="authError">{error}</div>}
               <button type="submit" className="btn btnBull authSubmit" disabled={busy}>{busy ? "Please wait…" : onClose ? "Unlock 7 days free" : "Start trading"}</button>
