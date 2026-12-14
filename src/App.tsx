@@ -1921,6 +1921,26 @@ function LandingPage({ themeIdx, onEnter: onEnterRaw }) {
         </div>
       </section>
 
+      <section className="riskFacts" id="why-practise" aria-labelledby="riskFactsTitle">
+        <div className="landingEyebrow">Why practise first</div>
+        <h2 className="landingH2 riskFactsTitle" id="riskFactsTitle">Most individual F&amp;O traders in India lose money</h2>
+        <p className="dim riskFactsLead">
+          SEBI's studies of individual traders in equity derivatives show the same result year after year: the large majority
+          end the year with a net loss. Learning on real capital is expensive. PaperRally lets you build and test your approach
+          on real market prices with virtual money first.
+        </p>
+        <div className="riskFactsGrid">
+          <div className="riskFact"><b className="mono">87.7%</b><span>of individual F&amp;O traders made a net loss in FY26</span></div>
+          <div className="riskFact"><b className="mono">₹91,685 cr</b><span>aggregate net loss of individual traders in FY26</span></div>
+          <div className="riskFact"><b className="mono">75%+</b><span>of loss-making traders kept trading F&amp;O after consecutive years of losses (FY22–FY24)</span></div>
+        </div>
+        <button className="btn btnBull landingCta" onClick={() => { track("landing_risk_cta"); onEnter("register"); }}>Start practising free</button>
+        <p className="dim riskFactsSource">
+          Source: SEBI studies on profit and loss of individual traders in the equity derivatives segment. PaperRally is a practice
+          tool for education only. It is not investment advice and does not guarantee results in live markets.
+        </p>
+      </section>
+
       <section className="replaySpotlight ytSpotlight" id="youtube-check">
         <div className="replaySpotlightCopy">
           <div className="landingEyebrow">CHECK A YOUTUBE STRATEGY</div>
@@ -7868,6 +7888,16 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { .newCard { opacity: 1; transform: none; transition: none; } .heroClosedDot { animation: none; } }
 @media (max-width: 980px) { .newGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .newGrid { grid-template-columns: 1fr; } .whatsNew { padding: 40px 16px 16px; } }
+.riskFacts { max-width: 1040px; margin: 0 auto; padding: 56px 24px; text-align: center; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.riskFacts .landingEyebrow { text-align: center; }
+.riskFactsTitle { margin-bottom: 14px; }
+.riskFactsLead { max-width: 68ch; margin: 0 auto 30px; font-size: 15.5px; line-height: 1.65; }
+.riskFactsGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0 auto 28px; text-align: left; }
+.riskFact { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px; }
+.riskFact b { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; color: var(--bear, #e5484d); }
+.riskFact span { color: var(--text-dim); font-size: 14px; line-height: 1.5; }
+.riskFactsSource { max-width: 72ch; margin: 18px auto 0; font-size: 12.5px; line-height: 1.6; }
+@media (max-width: 760px) { .riskFactsGrid { grid-template-columns: 1fr; } .riskFacts { padding: 40px 20px; } .riskFact b { font-size: 26px; } }
 .landingH2 { font-family: 'Instrument Sans', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: -0.3px; text-align: center; margin: 0 0 36px; }
 .landingFeatures { padding: 70px 40px; max-width: 1180px; margin: 0 auto; }
 .landingFeatHead { text-align: center; max-width: 720px; margin: 0 auto 34px; }
