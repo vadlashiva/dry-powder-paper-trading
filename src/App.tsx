@@ -1079,6 +1079,9 @@ async function registerPhoneForUser(userId, phone) {
   const { error } = await supabase.from("phone_registry").insert({ phone: p, user_id: userId });
   if (error) {
     if (error.code === "23505") {
+      // Already saved for THIS account (e.g. the registration form saved it a moment ago) — that's success, not a duplicate.
+      const { data: own } = await supabase.from("phone_registry").select("phone").eq("user_id", userId).maybeSingle();
+      if (own) return { error: null };
       return { error: { message: "This phone number is already linked to a PaperRally account. Please log in with your original account instead." } };
     }
     return { error: { message: "Could not save your phone number. Try again." } };
@@ -6913,9 +6916,16 @@ function MainApp() {
     if (!userId) { setPhoneStatus("checking"); return; }
     let cancelled = false;
     setPhoneStatus("checking");
-    hasRegisteredPhone(userId).then((has) => {
-      if (!cancelled) setPhoneStatus(has ? "ok" : "needed");
-    });
+    // Username sign-up saves the number right AFTER the session starts, so the first check can run
+    // before that save lands. If it finds nothing, look again a couple of times before asking.
+    (async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (await hasRegisteredPhone(userId)) { if (!cancelled) setPhoneStatus("ok"); return; }
+        if (cancelled) return;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      if (!cancelled) setPhoneStatus("needed");
+    })();
     return () => { cancelled = true; };
   }, [session?.user?.id]);
 
