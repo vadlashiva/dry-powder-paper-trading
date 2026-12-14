@@ -7889,7 +7889,7 @@ html { scroll-behavior: smooth; }
 @media (max-width: 980px) { .newGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .newGrid { grid-template-columns: 1fr; } .whatsNew { padding: 40px 16px 16px; } }
 .riskFacts { max-width: 1040px; margin: 0 auto; padding: 56px 24px; text-align: center; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.riskFacts .landingEyebrow { text-align: center; }
+.riskFacts .landingEyebrow { display: inline-block; width: auto; margin-left: auto; margin-right: auto; }
 .riskFactsTitle { margin-bottom: 14px; }
 .riskFactsLead { max-width: 68ch; margin: 0 auto 30px; font-size: 15.5px; line-height: 1.65; }
 .riskFactsGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0 auto 28px; text-align: left; }
