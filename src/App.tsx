@@ -2565,7 +2565,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const [confirmReset, setConfirmReset] = useState(false);
   const [pulse, setPulse] = useState(null);
   const [search, setSearch] = useState("");
-  const [customInstruments, setCustomInstruments] = useState(() => saved?.customInstruments ?? []);
+  const [customInstruments, setCustomInstruments] = useState(() => (saved?.customInstruments ?? []).filter((s, i, a) => a.findIndex((x) => x.symbol === s.symbol) === i));
   const [remoteResults, setRemoteResults] = useState([]);
   const [searchingRemote, setSearchingRemote] = useState(false);
 
@@ -2585,7 +2585,14 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   }, []);
   const VIX_SCALE = { "^NSEI": 1, "^BSESN": 1, "^NSEBANK": 1.2 };
   const allInstruments = useMemo(
-    () => [...INSTRUMENTS, ...customInstruments].map((s) => (indiaVix && VIX_SCALE[s.symbol] ? { ...s, iv: (indiaVix / 100) * VIX_SCALE[s.symbol] } : s)),
+    () => {
+      // One row per symbol: a stock saved twice in the watchlist gave two rows with the same key, which
+      // left stale rows on screen and hid the real search results.
+      const seen = new Set();
+      return [...INSTRUMENTS, ...customInstruments]
+        .filter((s) => (seen.has(s.symbol) ? false : (seen.add(s.symbol), true)))
+        .map((s) => (indiaVix && VIX_SCALE[s.symbol] ? { ...s, iv: (indiaVix / 100) * VIX_SCALE[s.symbol] } : s));
+    },
     [customInstruments, indiaVix]
   );
   const allInstrumentsRef = useRef(allInstruments);
@@ -2827,7 +2834,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     skipSaveRef.current = true;
     versionRef.current = p._version ?? null;
     setCash(p.cash); setStockPositions(p.stockPositions); setOptionPositions(p.optionPositions); setTrades(p.trades);
-    setAlerts(p.alerts); setPendingOrders(p.pendingOrders); setCustomInstruments(p.customInstruments); setPrefs(p.prefs); setWeekStart(p.weekStart);
+    setAlerts(p.alerts); setPendingOrders(p.pendingOrders); setCustomInstruments((p.customInstruments || []).filter((s, i, a) => a.findIndex((x) => x.symbol === s.symbol) === i)); setPrefs(p.prefs); setWeekStart(p.weekStart);
   };
   const reloadFromServer = async (why) => {
     try {
@@ -3236,6 +3243,10 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     if (!isPro) { openUpgrade("add_stock"); return; }
     noteProUse("add_stock");
     if (replayActiveRef.current) { showToast("Exit replay to add new symbols", "bear"); return; }
+    if (allInstrumentsRef.current.some((s) => s.symbol === result.symbol)) {
+      setSelected(result.symbol); setSearch(""); setRemoteResults([]); setTab("trade");
+      return;
+    }
     showToast(`Adding ${displayTicker(result.symbol)}…`, "bull");
     let price, prevClose, history, live;
     try {
@@ -3250,7 +3261,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
       history = genSyntheticHistory(price, 60, TIMEFRAME_MS["1D"]);
       live = false;
     }
-    setCustomInstruments((prev) => [...prev, { symbol: result.symbol, name: result.name, exchange: result.exchange, fallback: price, iv: 0.35 }]);
+    setCustomInstruments((prev) => prev.some((s) => s.symbol === result.symbol) ? prev : [...prev, { symbol: result.symbol, name: result.name, exchange: result.exchange, fallback: price, iv: 0.35 }]);
     setQuotes((prev) => ({ ...prev, [result.symbol]: { price, prevClose, history, live } }));
     setSelected(result.symbol);
     setSearch("");
