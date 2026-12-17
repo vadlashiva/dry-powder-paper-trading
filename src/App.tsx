@@ -4297,14 +4297,15 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const [bseLoadError, setBseLoadError] = useState(false);
   const [bseShown, setBseShown] = useState(150);
   useEffect(() => {
-    if (!bseTab || bseAll) return;
+    // Also load it for a search on the other tabs, so BSE-only stocks (e.g. NSE Ltd itself) are found there too.
+    if ((!bseTab && search.trim().length < 2) || bseAll) return;
     let cancelled = false;
     fetch("/bse-stocks.json")
       .then((r) => r.json())
       .then((j) => { if (!cancelled) setBseAll(j.stocks || []); })
       .catch(() => { if (!cancelled) setBseLoadError(true); });
     return () => { cancelled = true; };
-  }, [bseTab, bseAll]);
+  }, [bseTab, bseAll, search.trim().length >= 2]);
   useEffect(() => { setBseShown(150); }, [search, exchangeFilter]);
   const bseMatches = useMemo(() => {
     if (!bseAll) return [];
@@ -4312,6 +4313,17 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     const have = new Set(allInstruments.map((s) => s.symbol));
     return bseAll.filter(([t, n]) => !have.has(`${t}.BO`) && (!query || t.toLowerCase().includes(query) || n.toLowerCase().includes(query)));
   }, [bseAll, search, allInstruments]);
+  // On ALL / NSE / Index tabs: the best few BSE-list matches for the search, exact ticker first.
+  const bseQuick = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (bseTab || query.length < 2) return [];
+    const have = new Set(allInstruments.map((s) => s.symbol));
+    const remote = new Set(remoteResults.map((r) => r.symbol));
+    return bseMatches
+      .filter(([t]) => !have.has(`${t}.NS`) && !remote.has(`${t}.NS`) && !remote.has(`${t}.BO`))
+      .sort((a, b) => (b[0].toLowerCase() === query) - (a[0].toLowerCase() === query))
+      .slice(0, 8);
+  }, [bseTab, bseMatches, search, allInstruments, remoteResults]);
   const fmtCrore = (cr) => (cr >= 1 ? `₹${cr.toLocaleString("en-IN")} Cr` : "—");
 
   const currentExpiry = expiries[expiryIdx] ?? expiries[0];
@@ -4779,7 +4791,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
               </>
             ) : !search.trim() ? (
               <div className="wlEmpty dim">Nothing in this list yet.</div>
-            ) : (
+            ) : bseQuick.length > 0 ? null : (
               <div className="wlEmpty">
                 <div className="wlEmptyTitle">No match for &ldquo;{search.trim()}&rdquo;{search.trim().length >= 2 ? " on NSE or BSE" : ""}</div>
                 <div className="dim wlEmptyTips">
@@ -4791,6 +4803,24 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                   <button className="btn btnGhost" onClick={() => setSearch("")}>Clear search</button>
                   <button className="btn btnGhost" onClick={() => { setSearch(""); setExchangeFilter("BSE"); }}>Browse all BSE</button>
                 </div>
+              </div>
+            )}
+
+            {bseQuick.length > 0 && !searchingRemote && (
+              <div className="bseAll">
+                <div className="wlRemoteLabel dim bseAllHead">On BSE · matching &ldquo;{search.trim()}&rdquo;</div>
+                {bseQuick.map(([t, n, mcap]) => (
+                  <button key={t} className="wlRow wlRowAdd" onClick={() => addCustomInstrument({ symbol: `${t}.BO`, name: n, exchange: "BSE" })}>
+                    <div className="wlSym">
+                      <span className="wlTicker">{t}<span className="exBadge exBadge-BSE">{exchangeBadge("BSE")}</span></span>
+                      <span className="wlName">{n}</span>
+                    </div>
+                    <div className="wlPriceCol">
+                      <span className="wlPrice mono bseMcap">{fmtCrore(mcap)}</span>
+                      <span className="addBadge">{isPro ? "+ Add" : <><Lock size={10} /> Pro</>}</span>
+                    </div>
+                  </button>
+                ))}
               </div>
             )}
 
