@@ -356,3 +356,49 @@ describe("rule read from a YouTube video", () => {
     expect(videoToRule(null)).toBeNull();
   });
 });
+
+import { applyStockFill } from "./positionMath";
+describe("intraday short selling", () => {
+  let n = 0; const id = () => `id${++n}`;
+  test("MIS sell with no shares opens a short holding 20% margin", () => {
+    const r = applyStockFill([], "SBIN", "MIS", -100, 1000, id, 0);
+    expect(r.ok).toBe(true);
+    expect(r.cashDelta).toBe(-20000);
+    expect(r.positions[0]).toMatchObject({ qty: -100, avgPrice: 1000, margin: 20000, product: "MIS" });
+    expect(stockPositionValue(r.positions[0], 990)).toBe(21000); // price fell ₹10 → +₹1,000
+  });
+  test("buying back a short returns margin plus profit", () => {
+    const open = applyStockFill([], "SBIN", "MIS", -100, 1000, id, 0);
+    const half = applyStockFill(open.positions, "SBIN", "MIS", 50, 980, id, 0);
+    expect(half.cashDelta).toBe(10000 + 1000);
+    expect(half.realized).toBe(1000);
+    expect(half.positions[0].qty).toBe(-50);
+    const rest = applyStockFill(half.positions, "SBIN", "MIS", 50, 1010, id, 0);
+    expect(rest.cashDelta).toBe(10000 - 500);
+    expect(rest.positions).toHaveLength(0);
+  });
+  test("auto square-off of a short uses the same cash rule", () => {
+    const open = applyStockFill([], "SBIN", "MIS", -10, 500, id, 0);
+    expect(stockSaleCash(open.positions[0], 490, open.positions[0].qty)).toBe(1000 + 100);
+  });
+  test("selling more than held in MIS flips to a short", () => {
+    const long = applyStockFill([], "SBIN", "MIS", 10, 100, id, 0);
+    const r = applyStockFill(long.positions, "SBIN", "MIS", -30, 110, id, 0);
+    expect(r.realized).toBe(100);
+    expect(r.positions[0]).toMatchObject({ qty: -20, avgPrice: 110 });
+    expect(r.cashDelta).toBe(200 + 100 - 440);
+  });
+  test("Delivery still cannot sell shares it does not hold", () => {
+    const r = applyStockFill([], "SBIN", "CF", -5, 100, id, 0);
+    expect(r.ok).toBe(false);
+    const d = applyStockFill([], "SBIN", "CF", 5, 100, id, 0);
+    const s = applyStockFill(d.positions, "SBIN", "CF", -5, 120, id, 0);
+    expect(s.cashDelta).toBe(600);
+    expect(s.realized).toBe(100);
+  });
+  test("buys add to a long with a weighted average", () => {
+    const a = applyStockFill([], "SBIN", "MIS", 10, 100, id, 0);
+    const b = applyStockFill(a.positions, "SBIN", "MIS", 10, 120, id, 0);
+    expect(b.positions[0]).toMatchObject({ qty: 20, avgPrice: 110, margin: 440 });
+  });
+});
