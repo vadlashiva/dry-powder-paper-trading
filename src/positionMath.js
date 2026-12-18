@@ -96,3 +96,61 @@ export const squareOffDue = (openedAt, now) =>
   istDay(now) > istDay(openedAt ?? now) || istMinute(now) >= SQUARE_OFF_MIN;
 // True when new intraday orders are no longer accepted today.
 export const intradayClosed = (now) => istMinute(now) >= SQUARE_OFF_MIN;
+
+// Applies a stock fill to a list of positions. `signedQty` is +shares for a buy, -shares for a sell.
+// Intraday (MIS) allows short selling: a short is a position with negative qty, holding 20% margin,
+// gaining when the price falls. Delivery (CF) can only sell shares already held.
+// Returns { ok, positions, cashDelta, realized, msg }. `realized` is P&L booked by the part that
+// reduced an existing position (null when nothing was closed).
+export function applyStockFill(positions, sym, prod, signedQty, price, makeId, now) {
+  const q = Math.trunc(signedQty);
+  if (!q) return { ok: false, msg: "Enter a valid quantity" };
+  const list = positions.map((p) => ({ ...p }));
+  let idx = list.findIndex((p) => p.symbol === sym && productOf(p) === prod);
+  if (idx < 0 && q < 0 && prod === CF) {
+    // A sell with Delivery chosen acts on the only position held in the symbol (old behaviour).
+    const same = list.filter((p) => p.symbol === sym);
+    if (same.length === 1) idx = list.indexOf(same[0]);
+  }
+  const pos = idx >= 0 ? list[idx] : null;
+  const posProd = pos ? productOf(pos) : prod;
+  const held = pos ? pos.qty : 0;
+  if (posProd === CF && q < 0 && -q > held) return { ok: false, msg: `Only ${held} shares held — short selling is allowed only with Intraday (MIS)` };
+
+  let cashDelta = 0;
+  let realized = null;
+  let remaining = q;
+  // 1) Close (part of) an opposite-direction position.
+  if (pos && held !== 0 && Math.sign(held) !== Math.sign(q)) {
+    const c = Math.min(Math.abs(q), Math.abs(held)); // shares closed
+    const dir = Math.sign(held);
+    const pnl = (price - pos.avgPrice) * c * dir;
+    if (posProd === MIS) {
+      cashDelta += (pos.margin || 0) * (c / Math.abs(held)) + pnl;
+      pos.margin = (pos.margin || 0) * (1 - c / Math.abs(held));
+    } else {
+      cashDelta += price * c;
+    }
+    realized = pnl;
+    pos.qty = held - c * dir;
+    remaining = q + c * dir;
+  }
+  // 2) Open or add in the direction of the order.
+  if (remaining !== 0) {
+    if (posProd === CF && remaining < 0) return { ok: false, msg: "Short selling is allowed only with Intraday (MIS)" };
+    const n = Math.abs(remaining);
+    const need = stockCashNeeded(price, n, posProd);
+    cashDelta -= need;
+    if (pos && pos.qty !== 0) {
+      const tot = Math.abs(pos.qty) + n;
+      pos.avgPrice = (pos.avgPrice * Math.abs(pos.qty) + price * n) / tot;
+      pos.qty += remaining;
+      if (posProd === MIS) pos.margin = (pos.margin || 0) + need;
+    } else if (pos) {
+      Object.assign(pos, { qty: remaining, avgPrice: price, ...(posProd === MIS ? { margin: need, openedAt: now } : {}) });
+    } else {
+      list.push({ id: makeId(), symbol: sym, qty: remaining, avgPrice: price, product: posProd, ...(posProd === MIS ? { margin: need, openedAt: now } : {}) });
+    }
+  }
+  return { ok: true, positions: list.filter((p) => p.qty !== 0), cashDelta, realized, opened: remaining, closedPos: pos };
+}

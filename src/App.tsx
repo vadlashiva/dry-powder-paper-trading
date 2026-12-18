@@ -2,7 +2,7 @@
 import { fakeIndianMobile } from "./phoneCheck";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { createClient } from "@supabase/supabase-js";
-import { lotSizeFrom, positionMultiplier, isShortPos, shortMarginPerLot, fetchPortfolioVersionWith, savePortfolioVersionedWith, MIS, CF, productOf, isIntraday, stockCashNeeded, stockPositionValue, stockSaleCash, squareOffDue, intradayClosed, MIS_STOCK_MARGIN } from "./positionMath";
+import { lotSizeFrom, positionMultiplier, isShortPos, shortMarginPerLot, fetchPortfolioVersionWith, savePortfolioVersionedWith, MIS, CF, productOf, isIntraday, stockCashNeeded, stockPositionValue, stockSaleCash, squareOffDue, intradayClosed, MIS_STOCK_MARGIN, applyStockFill } from "./positionMath";
 import {TrendingUp, TrendingDown, RotateCcw, X, Flame, Activity, LogOut, Lock, User as UserIcon, Bell, Trash2, Maximize2, Download, Newspaper, Crosshair, Sparkles,Eye, EyeOff, LineChart, Layers, Play, GraduationCap, Phone,
   List, BarChart3, Ellipsis, BookOpen, PlayCircle, Briefcase, ListOrdered, Mail, KeyRound, Hourglass, MessageSquare, Trophy, Share2, Smartphone, Compass, NotebookPen,
   ArrowLeft, FlaskConical,
@@ -3147,46 +3147,39 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     toFill.forEach((o) => {
       const { fillPrice, ...orderCore } = o;
       const prod = o.product === MIS ? MIS : CF;
-      const idx = o.side === "buy"
-        ? workingPositions.findIndex((p) => p.symbol === o.symbol && productOf(p) === prod)
-        : workingPositions.indexOf(stockPosFor(workingPositions, o.symbol, prod));
-
-      if (o.side === "buy") {
-        const affordableQty = Math.max(0, Math.floor(workingCash / stockCashNeeded(fillPrice, 1, prod)));
-        const fillQty = Math.min(o.qty, affordableQty);
-        if (fillQty <= 0) { cancelled.push(o); return; }
-        const total = fillPrice * fillQty;
-        const need = stockCashNeeded(fillPrice, fillQty, prod);
-        workingCash -= need;
-        if (idx >= 0) {
-          const totalQty = workingPositions[idx].qty + fillQty;
-          const avgPrice = (workingPositions[idx].avgPrice * workingPositions[idx].qty + total) / totalQty;
-          workingPositions[idx] = { ...workingPositions[idx], qty: totalQty, avgPrice, ...(prod === MIS ? { margin: (workingPositions[idx].margin || 0) + need } : {}) };
-        } else {
-          workingPositions.push({ id: uid(), symbol: o.symbol, qty: fillQty, avgPrice: fillPrice, product: prod, ...(prod === MIS ? { margin: need, openedAt: nowMs() } : {}) });
-        }
-        if (fillQty < o.qty) {
+      const sign = o.side === "buy" ? 1 : -1;
+      const cur = workingPositions.find((p) => p.symbol === o.symbol && productOf(p) === prod) || (prod === CF ? stockPosFor(workingPositions, o.symbol, prod) : undefined);
+      const held = cur ? cur.qty : 0;
+      // How much of the order can fill: closing shares always can; new shares need cash (and, for
+      // Delivery, a sell can't go below zero shares).
+      const closable = held !== 0 && Math.sign(held) !== sign ? Math.min(o.qty, Math.abs(held)) : 0;
+      let openable = o.qty - closable;
+      if (sign < 0 && prod === CF) openable = 0;
+      if (openable > 0) {
+        const r0 = applyStockFill(workingPositions, o.symbol, prod, sign * closable || 0, fillPrice, uid, nowMs());
+        const cashAfterClose = workingCash + (closable ? r0.cashDelta : 0);
+        openable = Math.min(openable, Math.max(0, Math.floor(cashAfterClose / stockCashNeeded(fillPrice, 1, prod))));
+      }
+      const fillQty = closable + openable;
+      if (fillQty <= 0) { cancelled.push(o); return; }
+      const r = applyStockFill(workingPositions, o.symbol, prod, sign * fillQty, fillPrice, uid, nowMs());
+      if (!r.ok) { cancelled.push(o); return; }
+      workingCash += r.cashDelta;
+      workingPositions = r.positions;
+      const realized = r.realized;
+      if (fillQty < o.qty) {
+        // A buy short of cash waits for the rest; a sell short of shares (Delivery) is cancelled.
+        if (sign > 0) {
           remaining.push({ ...orderCore, qty: o.qty - fillQty });
-          partial.push({ ...o, filledQty: fillQty, remainingQty: o.qty - fillQty, resolution: "requeued" });
+          partial.push({ ...o, filledQty: fillQty, remainingQty: o.qty - fillQty, resolution: "requeued", realized });
         } else {
-          filled.push({ ...o, filledQty: fillQty });
+          partial.push({ ...o, filledQty: fillQty, remainingQty: o.qty - fillQty, resolution: "cancelled", realized });
         }
       } else {
-        const held = idx >= 0 ? workingPositions[idx].qty : 0;
-        const fillQty = Math.min(o.qty, held);
-        if (fillQty <= 0) { cancelled.push(o); return; }
-        workingCash += stockSaleCash(workingPositions[idx], fillPrice, fillQty);
-        const realized = (fillPrice - workingPositions[idx].avgPrice) * fillQty;
-        const wp = workingPositions[idx];
-        workingPositions[idx] = { ...wp, qty: wp.qty - fillQty, ...(isIntraday(wp) ? { margin: (wp.margin || 0) * (1 - fillQty / wp.qty) } : {}) };
-        if (fillQty < o.qty) {
-          partial.push({ ...o, filledQty: fillQty, remainingQty: o.qty - fillQty, resolution: "cancelled", realized });
-        } else {
-          filled.push({ ...o, filledQty: fillQty, realized });
-        }
+        filled.push({ ...o, filledQty: fillQty, realized });
       }
     });
-    workingPositions = workingPositions.filter((p) => p.qty > 0);
+    workingPositions = workingPositions.filter((p) => p.qty !== 0);
 
     const doneBrackets = new Set([...filled, ...partial].map((o) => o.bracketId).filter(Boolean));
     setPendingOrders(remaining.filter((o) => !doneBrackets.has(o.bracketId)));
@@ -3196,13 +3189,13 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     }
     filled.forEach((o) => {
       const label = `${o.kind.toUpperCase()} ${o.side.toUpperCase()} ${o.filledQty} ${displayTicker(o.symbol)} @ ${fmtMoney(o.fillPrice)}`;
-      logTrade(label, o.side === "buy" ? -(o.fillPrice * o.filledQty) : o.fillPrice * o.filledQty, o.side === "sell" ? o.realized : null);
+      logTrade(label, o.side === "buy" ? -(o.fillPrice * o.filledQty) : o.fillPrice * o.filledQty, o.realized ?? null);
       showToast(`${o.kind === "limit" ? "Limit" : "Stop"} order filled: ${o.side} ${o.filledQty} ${displayTicker(o.symbol)}`, o.side === "buy" ? "bull" : "bear");
       notify(`${o.kind === "limit" ? "Limit" : "Stop"} order filled`, `${o.side.toUpperCase()} ${o.filledQty} ${displayTicker(o.symbol)} @ ${fmtMoney(o.fillPrice)}`, { tag: `fill-${o.id}` });
     });
     partial.forEach((o) => {
       const label = `${o.kind.toUpperCase()} ${o.side.toUpperCase()} ${o.filledQty} ${displayTicker(o.symbol)} @ ${fmtMoney(o.fillPrice)} (partial)`;
-      logTrade(label, o.side === "buy" ? -(o.fillPrice * o.filledQty) : o.fillPrice * o.filledQty, o.side === "sell" ? o.realized : null);
+      logTrade(label, o.side === "buy" ? -(o.fillPrice * o.filledQty) : o.fillPrice * o.filledQty, o.realized ?? null);
       if (o.resolution === "requeued") {
         showToast(`Partial fill: ${o.filledQty}/${o.qty} ${displayTicker(o.symbol)} — ${o.remainingQty} still pending`, "bull");
       } else {
@@ -3835,34 +3828,24 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     if (!price) return { ok: false, msg: "Price is still loading — try again in a moment" };
     const qty = Math.floor(Number(qtyIn));
     if (!(qty > 0)) return { ok: false, msg: "Enter a valid quantity" };
-    const cost = price * qty;
     const tag = (pr) => (pr === MIS ? " (Intraday)" : "");
-    if (side === "buy") {
-      if (prod === MIS && intradayClosed(nowMs())) return { ok: false, msg: "Intraday orders close at 3:20 PM — choose Delivery to buy now" };
-      const need = stockCashNeeded(price, qty, prod);
-      if (need > cash) return { ok: false, msg: "Insufficient buying power" };
-      setCash((c) => c - need);
-      setStockPositions((prev) => {
-        const same = (p) => p.symbol === sym && productOf(p) === prod;
-        const existing = prev.find(same);
-        if (existing) {
-          const totalQty = existing.qty + qty;
-          const avgPrice = (existing.avgPrice * existing.qty + cost) / totalQty;
-          return prev.map((p) => (same(p) ? { ...p, qty: totalQty, avgPrice, ...(prod === MIS ? { margin: (p.margin || 0) + need } : {}) } : p));
-        }
-        return [...prev, { id: uid(), symbol: sym, qty, avgPrice: price, product: prod, ...(prod === MIS ? { margin: need, openedAt: nowMs() } : {}) }];
-      });
-      logTrade(`BUY ${qty} ${displayTicker(sym)} @ ${fmtMoney(price)}${tag(prod)}`, -need);
-      return { ok: true, msg: `Bought ${qty} ${displayTicker(sym)} @ ${fmtMoney(price)}${tag(prod)}` };
+    if (prod === MIS && intradayClosed(nowMs())) {
+      // After 3:20 PM only orders that close an intraday position are accepted.
+      const cur = stockPositions.find((p) => p.symbol === sym && productOf(p) === MIS);
+      const closing = cur && Math.sign(cur.qty) !== (side === "buy" ? 1 : -1) && qty <= Math.abs(cur.qty);
+      if (!closing) return { ok: false, msg: "Intraday orders close at 3:20 PM — choose Delivery to trade now" };
     }
-    const existing = stockPosFor(stockPositions, sym, prod);
-    const held = existing?.qty ?? 0;
-    if (qty > held) return { ok: false, msg: `Only ${held} shares held` };
-    const back = stockSaleCash(existing, price, qty);
-    setCash((c) => c + back);
-    setStockPositions((prev) => prev.map((p) => (p.id === existing.id ? { ...p, qty: p.qty - qty, ...(isIntraday(p) ? { margin: (p.margin || 0) * (1 - qty / p.qty) } : {}) } : p)).filter((p) => p.qty > 0));
-    logTrade(`SELL ${qty} ${displayTicker(sym)} @ ${fmtMoney(price)}${tag(productOf(existing))}`, back, (price - existing.avgPrice) * qty);
-    return { ok: true, msg: `Sold ${qty} ${displayTicker(sym)} @ ${fmtMoney(price)}${tag(productOf(existing))}` };
+    const r = applyStockFill(stockPositions, sym, prod, side === "buy" ? qty : -qty, price, uid, nowMs());
+    if (!r.ok) return r;
+    if (cash + r.cashDelta < 0) return { ok: false, msg: "Insufficient buying power" };
+    const posProd = r.closedPos ? productOf(r.closedPos) : prod;
+    setCash((c) => c + r.cashDelta);
+    setStockPositions(r.positions);
+    const wasShort = side === "buy" && r.realized != null;
+    const label = side === "buy" ? (wasShort ? "BUY (cover)" : "BUY") : (r.opened < 0 ? "SELL (short)" : "SELL");
+    logTrade(`${label} ${qty} ${displayTicker(sym)} @ ${fmtMoney(price)}${tag(posProd)}`, r.cashDelta, r.realized);
+    const verb = side === "buy" ? (wasShort ? "Bought back" : "Bought") : (r.opened < 0 ? "Short sold" : "Sold");
+    return { ok: true, msg: `${verb} ${qty} ${displayTicker(sym)} @ ${fmtMoney(price)}${tag(posProd)}` };
   };
   const executeStockOrderRef = useRef(executeStockOrder);
   executeStockOrderRef.current = executeStockOrder;
@@ -3876,25 +3859,33 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
 
   const placeStockOrder = (side) => {
     const entry = quotes[selected]?.price;
-    const wantStop = side === "buy" && slOn && entry;
-    const stop = wantStop ? plannedStopFor(entry) : null;
-    if (wantStop && stop >= entry) return showToast(`Stop-loss must be below the current price (${fmtMoney(entry)})`, "bear");
-    const wantTarget = side === "buy" && targetOn && isPro && entry;
+    // A sell that opens an intraday short gets its stop above the price and its target below.
+    const curPos = stockPosFor(stockPositions, selected, product);
+    const opensShort = side === "sell" && product === MIS && !((curPos?.qty ?? 0) > 0);
+    const protect = side === "buy" || opensShort;
+    const wantStop = protect && slOn && entry;
+    const manualStop = parseFloat(slPrice);
+    const stop = wantStop ? (side === "buy" ? plannedStopFor(entry) : (manualStop > 0 ? manualStop : Math.ceil(entry * 1.02 * 20) / 20)) : null;
+    if (wantStop && side === "buy" && stop >= entry) return showToast(`Stop-loss must be below the current price (${fmtMoney(entry)})`, "bear");
+    if (wantStop && side === "sell" && stop <= entry) return showToast(`For a short, the stop-loss must be above the current price (${fmtMoney(entry)})`, "bear");
+    const wantTarget = protect && targetOn && isPro && entry;
     const target = wantTarget ? parseFloat(targetPrice) : null;
-    if (wantTarget && !(target > entry)) return showToast(`Target must be above the current price (${fmtMoney(entry)})`, "bear");
+    if (wantTarget && side === "buy" && !(target > entry)) return showToast(`Target must be above the current price (${fmtMoney(entry)})`, "bear");
+    if (wantTarget && side === "sell" && !(target > 0 && target < entry)) return showToast(`For a short, the target must be below the current price (${fmtMoney(entry)})`, "bear");
+    const exitSide = side === "buy" ? "sell" : "buy";
     const bracketId = wantTarget ? uid() : null; // a target and stop placed together: when one fills, the other is cancelled
     const r = executeStockOrder(selected, side, orderQty);
     if (r.ok) closeOrderScreen();
     if (r.ok && wantTarget) {
       const qty = Math.floor(Number(orderQty));
-      setPendingOrders((prev) => [{ id: uid(), symbol: selected, side: "sell", kind: "limit", qty, price: +target.toFixed(2), createdAt: new Date(nowMs()), bracketId, product }, ...prev]);
+      setPendingOrders((prev) => [{ id: uid(), symbol: selected, side: exitSide, kind: "limit", qty, price: +target.toFixed(2), createdAt: new Date(nowMs()), bracketId, product }, ...prev]);
       setTargetPrice("");
       if (!wantStop) { showToast(`${r.msg} · target set at ${fmtMoney(target)}`, "bull"); return; }
     }
     if (r.ok && wantStop) {
       if (isPro) {
         const qty = Math.floor(Number(orderQty));
-        setPendingOrders((prev) => [{ id: uid(), symbol: selected, side: "sell", kind: "stop", qty, price: +stop.toFixed(2), createdAt: new Date(nowMs()), bracketId, product }, ...prev]);
+        setPendingOrders((prev) => [{ id: uid(), symbol: selected, side: exitSide, kind: "stop", qty, price: +stop.toFixed(2), createdAt: new Date(nowMs()), bracketId, product }, ...prev]);
         showToast(`${r.msg} · stop-loss set at ${fmtMoney(stop)}${wantTarget ? `, target ${fmtMoney(target)}` : ""}`, "bull");
       } else {
         showToast(`${r.msg} · automatic stop-loss orders need Pro — watch your ${fmtMoney(stop)} level`, "bull");
@@ -3902,7 +3893,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
       setSlPrice("");
       return;
     }
-    showToast(r.msg, r.ok && side === "buy" ? "bull" : "bear");
+    showToast(r.msg, r.ok && side === "buy" ? "bull" : (r.ok ? "bull" : "bear"));
   };
 
   const placeConditionalOrder = (side) => {
@@ -3915,9 +3906,11 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     if (side === "buy") {
       if (product === MIS && intradayClosed(nowMs())) return showToast("Intraday orders close at 3:20 PM — choose Delivery", "bear");
       if (stockCashNeeded(price, qty, product) > cash) return showToast("Order exceeds available cash", "bear");
-    } else {
+    } else if (product !== MIS) {
       const held = stockPosFor(stockPositions, selected, product)?.qty ?? 0;
-      if (qty > held) return showToast(`Only ${held} shares held`, "bear");
+      if (qty > held) return showToast(`Only ${held} shares held — short selling is allowed only with Intraday (MIS)`, "bear");
+    } else if (intradayClosed(nowMs())) {
+      return showToast("Intraday orders close at 3:20 PM — choose Delivery", "bear");
     }
 
     const order = { id: uid(), symbol: selected, side, kind: orderType, qty, price, createdAt: new Date(), product };
@@ -3938,7 +3931,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     noteProUse("stop_loss");
     setSelected(p.symbol);
     setOrderType("stop");
-    setOrderQty(p.qty);
+    setOrderQty(Math.abs(p.qty));
     setOrderPrice("");
     setTab("trade");
     setPickingPriceFromChart(true);
@@ -3970,7 +3963,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
     if (!price || price <= 0) return showToast("Enter a valid price", "bear");
     const eProd = editingOrder.product === MIS ? MIS : CF;
     if (editingOrder.side === "buy" && stockCashNeeded(price, qty, eProd) > cash) return showToast("Order exceeds available cash", "bear");
-    if (editingOrder.side === "sell") {
+    if (editingOrder.side === "sell" && eProd !== MIS) {
       const held = stockPosFor(stockPositions, editingOrder.symbol, eProd)?.qty ?? 0;
       if (qty > held) return showToast(`Only ${held} shares held`, "bear");
     }
@@ -4240,7 +4233,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
       if (live) {
         closeStockPosition(live);
         // The position is gone, so its protective stop orders have nothing left to sell.
-        setPendingOrders((prev) => prev.filter((o) => !(o.symbol === live.symbol && o.side === "sell" && o.kind === "stop")));
+        setPendingOrders((prev) => prev.filter((o) => !(o.symbol === live.symbol && o.side === (live.qty < 0 ? "buy" : "sell") && o.kind === "stop")));
       }
     } else {
       const live = optionPositions.find((p) => p.id === c.pos.id);
@@ -4251,11 +4244,15 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
   const closeStockPosition = (pos, reason = null) => {
     const price = quotes[pos.symbol]?.price ?? 0;
     const total = stockSaleCash(pos, price, pos.qty);
+    const short = pos.qty < 0;
+    const n = Math.abs(pos.qty);
     setCash((c) => c + total);
     setStockPositions((prev) => prev.filter((p) => p.id !== pos.id));
-    logTrade(`${reason ? `${reason} ` : ""}SELL ${pos.qty} ${displayTicker(pos.symbol)} @ ${fmtMoney(price)}${isIntraday(pos) ? " (Intraday)" : ""}`, total, (price - pos.avgPrice) * pos.qty);
-    showToast(reason ? `${reason}: ${displayTicker(pos.symbol)} sold @ ${fmtMoney(price)}` : "Position closed", "bear");
-    if (reason) notify(`${reason}: ${displayTicker(pos.symbol)}`, `Sold ${pos.qty} @ ${fmtMoney(price)}`, { tag: `sq-${pos.id}` });
+    logTrade(`${reason ? `${reason} ` : ""}${short ? "BUY (cover)" : "SELL"} ${n} ${displayTicker(pos.symbol)} @ ${fmtMoney(price)}${isIntraday(pos) ? " (Intraday)" : ""}`, total, (price - pos.avgPrice) * pos.qty);
+    showToast(reason ? `${reason}: ${displayTicker(pos.symbol)} ${short ? "bought back" : "sold"} @ ${fmtMoney(price)}` : "Position closed", "bear");
+    if (reason) notify(`${reason}: ${displayTicker(pos.symbol)}`, `${short ? "Bought back" : "Sold"} ${n} @ ${fmtMoney(price)}`, { tag: `sq-${pos.id}` });
+    // Exit orders (stop-loss / target) for this position have nothing left to close.
+    if (reason) setPendingOrders((prev) => prev.filter((o) => !(o.symbol === pos.symbol && (o.product === MIS ? MIS : CF) === productOf(pos) && o.side === (short ? "buy" : "sell"))));
   };
 
   const doReset = () => {
@@ -5083,7 +5080,7 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                     <div className="slPlan">
                       <label className="slPlanToggle">
                         <input type="checkbox" checked={slOn} onChange={(e) => setSlOn(e.target.checked)} />
-                        <span>Add a stop-loss when buying</span>
+                        <span>{product === MIS ? "Add a stop-loss (buy, or intraday short sell)" : "Add a stop-loss when buying"}</span>
                       </label>
                       {slOn && (
                         <>
@@ -5110,12 +5107,13 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                           ) : (
                             <div className="riskBox riskBoxHigh">Stop-loss must be below the current price.</div>
                           )}
+                          {product === MIS && <div className="orderHint dim">Short selling? Type a stop-loss <b>above</b> the price (default: 2% above) — the risk line above is for a buy.</div>}
                           {!isPro && <div className="orderHint dim"><Lock size={10} /> Automatic stop-loss orders are a Pro feature — you'll see the level, but it won't sell for you.</div>}
                         </>
                       )}
                       <label className="slPlanToggle">
                         <input type="checkbox" checked={targetOn && isPro} onChange={(e) => { if (!isPro) return openUpgrade("target"); if (e.target.checked) noteProUse("target"); setTargetOn(e.target.checked); }} />
-                        <span>{!isPro && <Lock size={10} />} Add a target when buying</span>
+                        <span>{!isPro && <Lock size={10} />} {product === MIS ? "Add a target (buy, or intraday short sell)" : "Add a target when buying"}</span>
                       </label>
                       {targetOn && isPro && (
                         <div className="orderRow slPlanRow">
@@ -5163,13 +5161,12 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                   {(() => {
                     const pos = stockPosFor(stockPositions, selected, product);
                     if (!pos) return <div className="held mono">Held: 0 shares</div>;
-                    const mv = q.price * pos.qty;
-                    const pnl = mv - pos.avgPrice * pos.qty;
+                    const pnl = (q.price - pos.avgPrice) * pos.qty;
                     return (
                       <div className="posSummary">
                         <div className="posSummaryRow">
-                          <span className="dim">Held</span>
-                          <span className="mono">{pos.qty} sh &middot; avg {fmtMoney(pos.avgPrice)}</span>
+                          <span className="dim">{pos.qty < 0 ? "Short (Intraday)" : "Held"}</span>
+                          <span className="mono">{Math.abs(pos.qty)} sh &middot; avg {fmtMoney(pos.avgPrice)}</span>
                         </div>
                         <div className="posSummaryRow">
                           <span className="dim">Unrealized P&amp;L</span>
@@ -5385,10 +5382,10 @@ function TradingApp({ username, userId, userEmail, contactEmail = null, memberSi
                       return (
                         <tr key={p.id}>
                           <td className="mono">{displayTicker(p.symbol)} <span className={`prodTag ${isIntraday(p) ? "prodMis" : ""}`}>{isIntraday(p) ? "Intraday" : "Delivery"}</span></td>
-                          <td className="mono">{p.qty}</td>
+                          <td className="mono">{p.qty < 0 ? <>{-p.qty} <span className="bear">short</span></> : p.qty}</td>
                           <td className="mono">{fmtMoney(p.avgPrice)}</td>
                           <td className="mono">{fmtMoney(last)}</td>
-                          <td className="mono">{fmtMoney(mv)}</td>
+                          <td className="mono">{fmtMoney(Math.abs(mv))}</td>
                           <td className={`mono ${pnl >= 0 ? "bull" : "bear"}`}>{fmtMoney(pnl)}</td>
                           <td className="orderRowActions" data-prod={productOf(p)}>
                             <button className="closeBtn" onClick={() => { setSelected(p.symbol); setTab("trade"); }}><LineChart size={12} /> Chart</button>
@@ -6081,7 +6078,7 @@ export function ProductToggle({ product, onChange, kind }) {
       ))}
       <div className="prodNote dim">
         {product === MIS
-          ? (kind === "stock" ? "Intraday: 20% margin (5x). Squared off automatically at 3:20 PM." : "Intraday: squared off automatically at 3:20 PM.")
+          ? (kind === "stock" ? "Intraday: 20% margin (5x). You can sell first (short) and buy back later. Squared off automatically at 3:20 PM." : "Intraday: squared off automatically at 3:20 PM.")
           : (kind === "stock" ? "Delivery: full amount paid; shares stay until you sell." : "Carry-forward: stays open overnight until you close it or it expires.")}
       </div>
     </div>
@@ -6605,7 +6602,7 @@ function PopoutChart() {
                 <button className="btn btnBull" onClick={() => placeOrder("buy")}><TrendingUp size={14} /> Buy</button>
                 <button className="btn btnBear" onClick={() => placeOrder("sell")} disabled={!heldPos}><TrendingDown size={14} /> Sell</button>
               </div>
-              <div className="held mono">{heldPos ? `Held: ${heldPos.qty} sh · avg ${fmtMoney(heldPos.avgPrice)}` : "Held: 0 shares"}</div>
+              <div className="held mono">{heldPos ? `${heldPos.qty < 0 ? "Short" : "Held"}: ${Math.abs(heldPos.qty)} sh · avg ${fmtMoney(heldPos.avgPrice)}` : "Held: 0 shares"}</div>
             </>
           )}
 
